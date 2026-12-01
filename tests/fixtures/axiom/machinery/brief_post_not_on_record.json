@@ -1,0 +1,39 @@
+{
+ "eastern_now": "2026-04-06T07:00:00-04:00",
+ "http": [],
+ "provenance": {
+  "from": "a read-only database login",
+  "recorded": "2026-11-13T08:24:07.146994-05:00",
+  "clock": "eastern_now is the moment the case is about, which the clock was set to; the answers were read at `recorded`",
+  "cut": [
+   "calls the machinery does not make were left out, and so were most of the fields its tests do not need",
+   "each database read kept is whole: its query, its parameters and every row"
+  ],
+  "ids": "the operator's id is an example from Discord's documentation"
+ },
+ "queries": [
+  {
+   "db": "axiom",
+   "params": {
+    "__t": "tuple",
+    "v": [
+     "2026-04-06",
+     "morning_brief"
+    ]
+   },
+   "query": "SELECT id FROM axiom_posts WHERE run_date = %s AND post_type = %s LIMIT 1",
+   "rows": []
+  },
+  {
+   "db": "axiom",
+   "params": {
+    "__t": "tuple",
+    "v": [
+     "settings:175928847299117063"
+    ]
+   },
+   "query": "SELECT value FROM axiom_memory WHERE key = %s",
+   "rows": []
+  }
+ ]
+}

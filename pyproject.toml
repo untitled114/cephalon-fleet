@@ -1,0 +1,28 @@
+# Settings for Axiom's machinery (axiom/ and tests/). Lumen and Amir keep their own in their
+# folders.
+
+[tool.pytest.ini_options]
+pythonpath = [".", "axiom"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+branch = true
+
+# Lint follows Python 3.10's rules; the tests run on 3.11.
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["axiom_core", "tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "SIM"]

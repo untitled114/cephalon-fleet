@@ -1,0 +1,1492 @@
+{
+ "eastern_now": "2026-11-09T15:37:00-05:00",
+ "http": [
+  {
+   "body": "{\"leagues\":[{\"calendar\":[\"2026-10-03T07:00Z\",\"2026-10-04T07:00Z\",\"2026-10-05T07:00Z\",\"2026-10-06T07:00Z\",\"2026-10-07T07:00Z\",\"2026-10-08T07:00Z\",\"2026-10-09T07:00Z\",\"2026-10-10T07:00Z\",\"2026-10-11T07:00Z\",\"2026-10-12T07:00Z\",\"2026-10-13T07:00Z\",\"2026-10-14T07:00Z\",\"2026-10-15T07:00Z\",\"2026-10-16T07:00Z\",\"2026-10-20T07:00Z\",\"2026-10-21T07:00Z\",\"2026-10-22T07:00Z\",\"2026-10-23T07:00Z\",\"2026-10-24T07:00Z\",\"2026-10-25T07:00Z\",\"2026-10-26T07:00Z\",\"2026-10-27T07:00Z\",\"2026-10-28T07:00Z\",\"2026-10-29T07:00Z\",\"2026-10-30T07:00Z\",\"2026-10-31T07:00Z\",\"2026-11-01T07:00Z\",\"2026-11-02T08:00Z\",\"2026-11-04T08:00Z\",\"2026-11-05T08:00Z\",\"2026-11-06T08:00Z\",\"2026-11-07T08:00Z\",\"2026-11-08T08:00Z\",\"2026-11-09T08:00Z\",\"2026-11-10T08:00Z\",\"2026-11-11T08:00Z\",\"2026-11-12T08:00Z\",\"2026-11-13T08:00Z\",\"2026-11-14T08:00Z\",\"2026-11-15T08:00Z\",\"2026-11-16T08:00Z\",\"2026-11-17T08:00Z\",\"2026-11-18T08:00Z\",\"2026-11-19T08:00Z\",\"2026-11-20T08:00Z\",\"2026-11-21T08:00Z\",\"2026-11-22T08:00Z\",\"2026-11-23T08:00Z\",\"2026-11-24T08:00Z\",\"2026-11-25T08:00Z\",\"2026-11-27T08:00Z\",\"2026-11-28T08:00Z\",\"2026-11-29T08:00Z\",\"2026-11-30T08:00Z\",\"2026-12-01T08:00Z\",\"2026-12-02T08:00Z\",\"2026-12-03T08:00Z\",\"2026-12-04T08:00Z\",\"2026-12-05T08:00Z\",\"2026-12-08T08:00Z\",\"2026-12-11T08:00Z\",\"2026-12-12T08:00Z\",\"2026-12-13T08:00Z\",\"2026-12-14T08:00Z\",\"2026-12-15T08:00Z\",\"2026-12-16T08:00Z\",\"2026-12-17T08:00Z\",\"2026-12-18T08:00Z\",\"2026-12-19T08:00Z\",\"2026-12-20T08:00Z\",\"2026-12-21T08:00Z\",\"2026-12-22T08:00Z\",\"2026-12-23T08:00Z\",\"2026-12-25T08:00Z\",\"2026-12-26T08:00Z\",\"2026-12-27T08:00Z\",\"2026-12-28T08:00Z\",\"2026-12-29T08:00Z\",\"2026-12-30T08:00Z\",\"2026-12-31T08:00Z\",\"2027-01-01T08:00Z\",\"2027-01-02T08:00Z\",\"2027-01-03T08:00Z\",\"2027-01-04T08:00Z\",\"2027-01-05T08:00Z\",\"2027-01-06T08:00Z\",\"2027-01-07T08:00Z\",\"2027-01-08T08:00Z\",\"2027-01-09T08:00Z\",\"2027-01-10T08:00Z\",\"2027-01-11T08:00Z\",\"2027-01-12T08:00Z\",\"2027-01-13T08:00Z\",\"2027-01-14T08:00Z\",\"2027-01-15T08:00Z\",\"2027-01-16T08:00Z\",\"2027-01-17T08:00Z\",\"2027-01-18T08:00Z\",\"2027-01-19T08:00Z\",\"2027-01-20T08:00Z\",\"2027-01-21T08:00Z\",\"2027-01-22T08:00Z\",\"2027-01-23T08:00Z\",\"2027-01-24T08:00Z\",\"2027-01-25T08:00Z\",\"2027-01-26T08:00Z\",\"2027-01-27T08:00Z\",\"2027-01-28T08:00Z\",\"2027-01-29T08:00Z\",\"2027-01-30T08:00Z\",\"2027-01-31T08:00Z\",\"2027-02-01T08:00Z\",\"2027-02-02T08:00Z\",\"2027-02-03T08:00Z\",\"2027-02-04T08:00Z\",\"2027-02-05T08:00Z\",\"2027-02-06T08:00Z\",\"2027-02-07T08:00Z\",\"2027-02-08T08:00Z\",\"2027-02-09T08:00Z\",\"2027-02-10T08:00Z\",\"2027-02-11T08:00Z\",\"2027-02-12T08:00Z\",\"2027-02-13T08:00Z\",\"2027-02-14T08:00Z\",\"2027-02-15T08:00Z\",\"2027-02-16T08:00Z\",\"2027-02-17T08:00Z\",\"2027-02-18T08:00Z\",\"2027-02-25T08:00Z\",\"2027-02-26T08:00Z\",\"2027-02-27T08:00Z\",\"2027-02-28T08:00Z\",\"2027-03-01T08:00Z\",\"2027-03-02T08:00Z\",\"2027-03-03T08:00Z\",\"2027-03-04T08:00Z\",\"2027-03-05T08:00Z\",\"2027-03-06T08:00Z\",\"2027-03-07T08:00Z\",\"2027-03-08T08:00Z\",\"2027-03-09T08:00Z\",\"2027-03-10T08:00Z\",\"2027-03-11T08:00Z\",\"2027-03-12T08:00Z\",\"2027-03-13T08:00Z\",\"2027-03-14T08:00Z\",\"2027-03-15T07:00Z\",\"2027-03-16T07:00Z\",\"2027-03-17T07:00Z\",\"2027-03-18T07:00Z\",\"2027-03-19T07:00Z\",\"2027-03-20T07:00Z\",\"2027-03-21T07:00Z\",\"2027-03-22T07:00Z\",\"2027-03-23T07:00Z\",\"2027-03-24T07:00Z\",\"2027-03-25T07:00Z\",\"2027-03-26T07:00Z\",\"2027-03-27T07:00Z\",\"2027-03-28T07:00Z\",\"2027-03-29T07:00Z\",\"2027-03-30T07:00Z\",\"2027-03-31T07:00Z\",\"2027-04-01T07:00Z\",\"2027-04-02T07:00Z\",\"2027-04-03T07:00Z\",\"2027-04-04T07:00Z\",\"2027-04-05T07:00Z\",\"2027-04-06T07:00Z\",\"2027-04-07T07:00Z\",\"2027-04-08T07:00Z\",\"2027-04-09T07:00Z\",\"2027-04-11T07:00Z\"]}],\"events\":[{\"id\":\"401909952\",\"date\":\"2026-11-10T00:00Z\",\"name\":\"Los Angeles Lakers at Atlanta Hawks\",\"shortName\":\"LAL @ ATL\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":[{\"team\":{\"abbreviation\":\"ATL\"},\"score\":\"114\"},{\"team\":{\"abbreviation\":\"LAL\"},\"score\":\"124\"}],\"notes\":[]}]},{\"id\":\"401909953\",\"date\":\"2026-11-10T00:00Z\",\"name\":\"Cleveland Cavaliers at Charlotte Hornets\",\"shortName\":\"CLE @ CHA\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":[{\"team\":{\"abbreviation\":\"CHA\"},\"score\":\"124\"},{\"team\":{\"abbreviation\":\"CLE\"},\"score\":\"112\"}],\"notes\":[]}]},{\"id\":\"401909954\",\"date\":\"2026-11-10T00:00Z\",\"name\":\"Washington Wizards at Detroit Pistons\",\"shortName\":\"WSH @ DET\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":[{\"team\":{\"abbreviation\":\"DET\"},\"score\":\"122\"},{\"team\":{\"abbreviation\":\"WSH\"},\"score\":\"111\"}],\"notes\":[]}]},{\"id\":\"401909955\",\"date\":\"2026-11-10T00:30Z\",\"name\":\"Memphis Grizzlies at Toronto Raptors\",\"shortName\":\"MEM @ TOR\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":[{\"team\":{\"abbreviation\":\"TOR\"},\"score\":\"102\"},{\"team\":{\"abbreviation\":\"MEM\"},\"score\":\"118\"}],\"notes\":[]}]},{\"id\":\"401909956\",\"date\":\"2026-11-10T01:00Z\",\"name\":\"Indiana Pacers at Dallas Mavericks\",\"shortName\":\"IND @ DAL\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":[{\"team\":{\"abbreviation\":\"DAL\"},\"score\":\"125\"},{\"team\":{\"abbreviation\":\"IND\"},\"score\":\"122\"}],\"notes\":[]}]},{\"id\":\"401909957\",\"date\":\"2026-11-10T01:30Z\",\"name\":\"Denver Nuggets at Houston Rockets\",\"shortName\":\"DEN @ HOU\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":[{\"team\":{\"abbreviation\":\"HOU\"},\"score\":\"110\"},{\"team\":{\"abbreviation\":\"DEN\"},\"score\":\"100\"}],\"notes\":[]}]},{\"id\":\"401909958\",\"date\":\"2026-11-10T02:00Z\",\"name\":\"San Antonio Spurs at Phoenix Suns\",\"shortName\":\"SA @ PHX\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":[{\"team\":{\"abbreviation\":\"PHX\"},\"score\":\"96\"},{\"team\":{\"abbreviation\":\"SA\"},\"score\":\"122\"}],\"notes\":[]}]},{\"id\":\"401909959\",\"date\":\"2026-11-10T03:00Z\",\"name\":\"New Orleans Pelicans at Golden State Warriors\",\"shortName\":\"NO @ GS\",\"status\":{\"type\":{\"state\":\"post\",\"shortDetail\":\"Final\"}},\"competitions\":[{\"competitors\":[{\"team\":{\"abbreviation\":\"GS\"},\"score\":\"138\"},{\"team\":{\"abbreviation\":\"NO\"},\"score\":\"87\"}],\"notes\":[]}]}]}",
+   "params": {
+    "dates": "20261109"
+   },
+   "status": 200,
+   "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
+  }
+ ],
+ "provenance": {
+  "from": "ESPN's public API and a read-only database login",
+  "recorded": "2026-11-13T08:24:07.146994-05:00",
+  "clock": "eastern_now is the moment the case is about, which the clock was set to; the answers were read at `recorded`",
+  "cut": [
+   "calls the machinery does not make were left out, and so were most of the fields its tests do not need",
+   "each database read kept is whole: its query, its parameters and every row",
+   "ESPN's answers were cut to these fields: of a scoreboard leagues[0].calendar and per event id, date, name, shortName, status.type.state and shortDetail, and in its competition the competitors' team.abbreviation and score, notes[].headline and series.completed; of the season windows name, year, startDate and endDate"
+  ],
+  "third_party": "the injury notes are ESPN's, from its injury feed, cut to 100 characters when they were stored"
+ },
+ "queries": [
+  {
+   "db": "intel",
+   "params": {
+    "__t": "tuple",
+    "v": [
+     {
+      "__t": "date",
+      "v": "2026-11-09"
+     }
+    ]
+   },
+   "query": "\n            SELECT ir.player_id, ir.status, ir.injury_type,\n                   ir.expected_return, ir.report_date\n            FROM injury_report ir\n            WHERE ir.report_date = (\n                SELECT MAX(report_date) FROM injury_report WHERE report_date <= %s\n            )\n              AND ir.status NOT IN ('Active', 'Healthy')\n            ORDER BY ir.player_id\n            ",
+   "rows": [
+    {
+     "expected_return": null,
+     "injury_type": "DeRozan (back) is probable for Monday against Houston.",
+     "player_id": 201942,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Leonard has completed treatment to reduce swelling in his left knee and he will be re-evaluated in o",
+     "player_id": 202695,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Harris (calf) is listed as out for Monday's game against Phoenix.",
+     "player_id": 202699,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Butler (knee) could return sometime between January and February as he continues recovering from a t",
+     "player_id": 202710,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Davis (ankle) is listed as questionable for Monday's game in Detroit.",
+     "player_id": 203076,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Beal (knee) will not be ready for the start of the regular season, NBA writer Justin Russo reports.",
+     "player_id": 203078,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Head coach Ime Udoka said Wednesday that Adams (calf) is still without a timetable to return and wil",
+     "player_id": 203500,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Gordon (left calf injury management) is probable for Monday's game against Houston.",
+     "player_id": 203932,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Capela (ankle) is listed as out for Monday's game against Denver.",
+     "player_id": 203991,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "McConnell is questionable for Monday's game against the Mavericks due to a right hamstring strain.",
+     "player_id": 204456,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Powell (shoulder) has been ruled out for Sunday's game against the 76ers, Adam Aaronson of PhillyVoi",
+     "player_id": 1626181,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Simmons underwent successful surgery Tuesday to repair a torn right Achilles tendon, James Ham of ES",
+     "player_id": 1627732,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Sabonis (knee) is out for Sunday's game against the Heat.",
+     "player_id": 1627734,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Ingram (Achilles) won't play in Sunday's game against New Orleans, Law Murray of The Athletic report",
+     "player_id": 1627742,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Murray (leg) is probable for Monday against Houston.",
+     "player_id": 1627750,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Payton (left knee soreness) is listed as questionable for Monday's game against New Orleans.",
+     "player_id": 1627780,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Orlando recalled Isaac (knee) from the G League's Osceola Magic on Wednesday.",
+     "player_id": 1628371,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Markkanen (wrist) is out for Sunday's game against the Timberwolves, Shreyas Laddha of The Salt Lake",
+     "player_id": 1628374,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Collins (illness) is out for Sunday's game against Philadelphia.",
+     "player_id": 1628380,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Allen (knee) is questionable for Monday's game against Charlotte.",
+     "player_id": 1628386,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Hart is out for Saturday's game against the Cavaliers due to right ankle soreness.",
+     "player_id": 1628404,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "DiVincenzo (Achilles) remains confident that he'll return during the 2026-27 season, Jon Krawczynski",
+     "player_id": 1628978,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Jackson has been diagnosed with a torn MCL in his right knee and will be sidelined for 6-to-8 weeks,",
+     "player_id": 1628991,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Trent (illness) won't play in Sunday's game versus the Celtics.",
+     "player_id": 1629018,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Williams (rest) won't play in Saturday's game against the Spurs.",
+     "player_id": 1629057,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Landale (hip) is listed as questionable for Monday's game against the Lakers.",
+     "player_id": 1629111,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Head coach Micah Nori said Morant met with a doctor in Los Angeles, who gave him a positive outlook ",
+     "player_id": 1629630,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Grimes (finger) is out for Monday's game against Atlanta, per Dave McMenamin of ESPN.com.",
+     "player_id": 1629656,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Johnson (ankle) is probable for Monday against Houston.",
+     "player_id": 1629661,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Williams (hamstring) is out for Monday's game against the Cavaliers.",
+     "player_id": 1629684,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Edwards underwent a successful arthroscopic procedure on his right knee Thursday, the Timberwolves a",
+     "player_id": 1630162,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Haliburton (hamstring) is progressing well but does not have a timetable to return, Dustin Dopirak o",
+     "player_id": 1630169,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Vassell (groin) is out for Monday's game against the Suns, Tom Orsborn of the San Antonio Express-Ne",
+     "player_id": 1630170,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Stewart (knee) has been ruled out for Monday's game against Toronto.",
+     "player_id": 1630191,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Quickley (hamstring) was a limited participant in Sunday's practice and will be listed as questionab",
+     "player_id": 1630193,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Joe (hip) is out for Monday against the Wizards.",
+     "player_id": 1630198,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Bane (illness) has been ruled out for Saturday's game against the Warriors.",
+     "player_id": 1630217,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Merrill (elbow) is listed as out for Monday's game against the Hornets.",
+     "player_id": 1630241,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Moody (knee) is progressing toward a potential return between December and January after rupturing h",
+     "player_id": 1630541,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Jackson (groin) won't suit up for Sunday's game against the Pelicans, Law Murray of The Athletic rep",
+     "player_id": 1630543,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Champagnie (foot) is expected to miss several months, per Josh Robbins of The Athletic.",
+     "player_id": 1630551,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Reaves is questionable for Monday's game against the Hawks due to an illness, per Dave McMenamin of ",
+     "player_id": 1630559,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Barnes (adductor) was a limited participant in Sunday's practice and will be listed as questionable ",
+     "player_id": 1630567,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Hukporti has sustained a season-ending ruptured right Achilles tendon, per Shams Charania of ESPN.",
+     "player_id": 1630574,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Pippen (back) won't play in Monday's game versus the Raptors.",
+     "player_id": 1630590,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Suggs has been diagnosed with a mild bone bruise in his right knee and will be re-evaluated in two w",
+     "player_id": 1630591,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Santos (knee) is listed as probable for Monday's game against New Orleans.",
+     "player_id": 1630611,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Goodwin (calf) is questionable for Monday's game against the Spurs.",
+     "player_id": 1630692,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Banchero is expected to be sidelined for the next four-to-six weeks due to a right high-ankle sprain",
+     "player_id": 1631094,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Holmgren underwent a biological treatment Friday to address a small patellar tendon tear and will mi",
+     "player_id": 1631096,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Sharpe suffered a torn meniscus in his knee and is expected to miss six months, per Shams Charania o",
+     "player_id": 1631101,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Duren (hamstring) has begun on-court activity and will be re-evaluated in two weeks, Hunter Patterso",
+     "player_id": 1631105,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Williams underwent surgery Thursday to repair a torn labrum in his left shoulder and will miss an ex",
+     "player_id": 1631109,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Williams (leg) underwent successful surgery Wednesday to \"address a fractured left fibula and recons",
+     "player_id": 1631114,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Williams (back) has been ruled out for Saturday's game against the Wizards, Brandon Rahbar of DailyT",
+     "player_id": 1631119,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Strawther (knee) was diagnosed with a left knee sprain Friday and will be re-evaluated in six weeks,",
+     "player_id": 1631124,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Braun (left calf contusion/illness) is probable for Monday's matchup against the Rockets.",
+     "player_id": 1631128,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Tshiebwe has been ruled out for Monday's game against the Nuggets due to an illness.",
+     "player_id": 1631131,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Head coach Nick Nurse said Wednesday that Barlow (back) likely needs another 10-12 days before he's ",
+     "player_id": 1631230,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Gueye underwent surgery Tuesday to repair a fractured left foot that he suffered during a workout la",
+     "player_id": 1631243,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Miller (groin) is listed as out for Monday's game against Cleveland.",
+     "player_id": 1641706,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Wallace underwent surgery Friday to repair a torn labrum in his left shoulder and will be re-evaluat",
+     "player_id": 1641717,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "George will not return to Sunday's game against the Timberwolves due to a right ankle injury.",
+     "player_id": 1641718,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Lively (foot) is listed as out for Monday's game against the Kings.",
+     "player_id": 1641726,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Coulibaly (hand) is listed as questionable for Monday's game against Detroit.",
+     "player_id": 1641731,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "The Wizards announced Monday that Beekman sustained a right acromioclavicular joint injury and will ",
+     "player_id": 1641736,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Bona (back) is out for Sunday's game in Chicago.",
+     "player_id": 1641737,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Miller underwent surgery Wednesday to repair a torn left rotator cuff and will be re-evaluated in si",
+     "player_id": 1641757,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Nelson signed a two-way contract with the Nets on Friday, Michael Scotto of HoopsHype.com reports.",
+     "player_id": 1641761,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Head coach Rick Carlise confirmed Sheppard will miss \"months\" after undergoing surgery to repair a t",
+     "player_id": 1641767,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Vukcevic (hip) has been ruled out for Monday's game against Detroit.",
+     "player_id": 1641774,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Missi (knee) is out for Friday's game against Minnesota.",
+     "player_id": 1642274,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Furphy (knee) is practicing with the G League's Noblesville Boom, per Alex Golden of SI.com.",
+     "player_id": 1642277,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Tyson (ankle) is out for Monday's game against the Hornets.",
+     "player_id": 1642281,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "The Wizards announced Thursday that Watkins has undergone surgery for a torn ACL.",
+     "player_id": 1642364,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Sorber (knee) is out for Wednesday's game against the Cavaliers.",
+     "player_id": 1642850,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Knueppel (hamstring) was diagnosed with a left hamstring strain Sunday and will be re-evaluated in f",
+     "player_id": 1642851,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Newell (toe) has been ruled out for Monday's game against the Lakers.",
+     "player_id": 1642854,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Murray-Boyles (illness) is questionable for Monday's game versus Memphis, per Josh Lewenberg of TSN.",
+     "player_id": 1642867,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Penda was diagnosed with a partially torn right hamstring Saturday, Jason Beede of the Orlando Senti",
+     "player_id": 1642869,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Raynaud (knee) is progressing in his rehabilitation and will be re-evaluated in approximately two we",
+     "player_id": 1642875,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Bittle (foot) is listed as out for Monday's game against Memphis.",
+     "player_id": 1642927,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Gilbert (knee) has been ruled out for Monday's game against the Lakers.",
+     "player_id": 1642933,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Richard is out for Monday's game against the Pelicans due to a left thumb UCL tear.",
+     "player_id": 1642954,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Brown, who finished with 18 points (5-13 FG, 3-8 3Pt, 5-7 FT), one rebound, three assists and one st",
+     "player_id": 1643414,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Johnson (leg) is questionable for Monday's game against Indiana.",
+     "player_id": 1643516,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "DAY_TO_DAY"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Quaintance has been around the team but has not yet been cleared for basketball activities, Matt Guz",
+     "player_id": 1643519,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Veesaar was diagnosed with a torn right ACL and is expected to miss the 2026-27 season, the Hawks an",
+     "player_id": 1643539,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "De Larrea (knee) is out for Friday's game against Utah.",
+     "player_id": 1643547,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    },
+    {
+     "expected_return": null,
+     "injury_type": "Team president Jeff Weltman said Monday that Nelson (ankle) remains about a month away from returnin",
+     "player_id": 1643593,
+     "report_date": {
+      "__t": "date",
+      "v": "2026-11-09"
+     },
+     "status": "OUT"
+    }
+   ]
+  },
+  {
+   "db": "players",
+   "params": {
+    "__t": "tuple",
+    "v": [
+     201942,
+     202695,
+     202699,
+     202710,
+     203076,
+     203078,
+     203500,
+     203932,
+     203991,
+     204456,
+     1626181,
+     1627732,
+     1627734,
+     1627742,
+     1627750,
+     1627780,
+     1628371,
+     1628374,
+     1628380,
+     1628386,
+     1628404,
+     1628978,
+     1628991,
+     1629018,
+     1629057,
+     1629111,
+     1629630,
+     1629656,
+     1629661,
+     1629684,
+     1630162,
+     1630169,
+     1630170,
+     1630191,
+     1630193,
+     1630198,
+     1630217,
+     1630241,
+     1630541,
+     1630543,
+     1630551,
+     1630559,
+     1630567,
+     1630574,
+     1630590,
+     1630591,
+     1630611,
+     1630692,
+     1631094,
+     1631096,
+     1631101,
+     1631105,
+     1631109,
+     1631114,
+     1631119,
+     1631124,
+     1631128,
+     1631131,
+     1631230,
+     1631243,
+     1641706,
+     1641717,
+     1641718,
+     1641726,
+     1641731,
+     1641736,
+     1641737,
+     1641757,
+     1641761,
+     1641767,
+     1641774,
+     1642274,
+     1642277,
+     1642281,
+     1642364,
+     1642850,
+     1642851,
+     1642854,
+     1642867,
+     1642869,
+     1642875,
+     1642927,
+     1642933,
+     1642954,
+     1643414,
+     1643516,
+     1643519,
+     1643539,
+     1643547,
+     1643593
+    ]
+   },
+   "query": "\n            SELECT DISTINCT ON (pp.player_id)\n                pp.player_id, pp.full_name,\n                COALESCE(NULLIF(pp.team_abbrev, ''), pgl.team_abbrev) AS team_abbrev\n            FROM player_profile pp\n            LEFT JOIN player_game_logs pgl ON pp.player_id = pgl.player_id\n            WHERE pp.player_id IN (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)\n            ORDER BY pp.player_id, pgl.game_date DESC NULLS LAST\n            ",
+   "rows": [
+    {
+     "full_name": "DeMar DeRozan",
+     "player_id": 201942,
+     "team_abbrev": "DEN"
+    },
+    {
+     "full_name": "Kawhi Leonard",
+     "player_id": 202695,
+     "team_abbrev": "TOR"
+    },
+    {
+     "full_name": "Tobias Harris",
+     "player_id": 202699,
+     "team_abbrev": "SAS"
+    },
+    {
+     "full_name": "Jimmy Butler III",
+     "player_id": 202710,
+     "team_abbrev": "GSW"
+    },
+    {
+     "full_name": "Anthony Davis",
+     "player_id": 203076,
+     "team_abbrev": "WAS"
+    },
+    {
+     "full_name": "Bradley Beal",
+     "player_id": 203078,
+     "team_abbrev": "LAC"
+    },
+    {
+     "full_name": "Steven Adams",
+     "player_id": 203500,
+     "team_abbrev": "HOU"
+    },
+    {
+     "full_name": "Aaron Gordon",
+     "player_id": 203932,
+     "team_abbrev": "DEN"
+    },
+    {
+     "full_name": "Clint Capela",
+     "player_id": 203991,
+     "team_abbrev": "HOU"
+    },
+    {
+     "full_name": "T.J. McConnell",
+     "player_id": 204456,
+     "team_abbrev": "IND"
+    },
+    {
+     "full_name": "Norman Powell",
+     "player_id": 1626181,
+     "team_abbrev": "CHI"
+    },
+    {
+     "full_name": "Ben Simmons",
+     "player_id": 1627732,
+     "team_abbrev": "SAC"
+    },
+    {
+     "full_name": "Domantas Sabonis",
+     "player_id": 1627734,
+     "team_abbrev": "SAC"
+    },
+    {
+     "full_name": "Brandon Ingram",
+     "player_id": 1627742,
+     "team_abbrev": "LAC"
+    },
+    {
+     "full_name": "Jamal Murray",
+     "player_id": 1627750,
+     "team_abbrev": "DEN"
+    },
+    {
+     "full_name": "Gary Payton II",
+     "player_id": 1627780,
+     "team_abbrev": "GSW"
+    },
+    {
+     "full_name": "Jonathan Isaac",
+     "player_id": 1628371,
+     "team_abbrev": "ORL"
+    },
+    {
+     "full_name": "Lauri Markkanen",
+     "player_id": 1628374,
+     "team_abbrev": "UTA"
+    },
+    {
+     "full_name": "Zach Collins",
+     "player_id": 1628380,
+     "team_abbrev": "CHI"
+    },
+    {
+     "full_name": "Jarrett Allen",
+     "player_id": 1628386,
+     "team_abbrev": "CLE"
+    },
+    {
+     "full_name": "Josh Hart",
+     "player_id": 1628404,
+     "team_abbrev": "NYK"
+    },
+    {
+     "full_name": "Donte DiVincenzo",
+     "player_id": 1628978,
+     "team_abbrev": "MIN"
+    },
+    {
+     "full_name": "Jaren Jackson Jr.",
+     "player_id": 1628991,
+     "team_abbrev": "UTA"
+    },
+    {
+     "full_name": "Gary Trent Jr.",
+     "player_id": 1629018,
+     "team_abbrev": "MIL"
+    },
+    {
+     "full_name": "Robert Williams III",
+     "player_id": 1629057,
+     "team_abbrev": "POR"
+    },
+    {
+     "full_name": "Jock Landale",
+     "player_id": 1629111,
+     "team_abbrev": "ATL"
+    },
+    {
+     "full_name": "Ja Morant",
+     "player_id": 1629630,
+     "team_abbrev": "POR"
+    },
+    {
+     "full_name": "Quentin Grimes",
+     "player_id": 1629656,
+     "team_abbrev": "LAL"
+    },
+    {
+     "full_name": "Cameron Johnson",
+     "player_id": 1629661,
+     "team_abbrev": "DEN"
+    },
+    {
+     "full_name": "Grant Williams",
+     "player_id": 1629684,
+     "team_abbrev": "CHA"
+    },
+    {
+     "full_name": "Anthony Edwards",
+     "player_id": 1630162,
+     "team_abbrev": "MIN"
+    },
+    {
+     "full_name": "Tyrese Haliburton",
+     "player_id": 1630169,
+     "team_abbrev": "IND"
+    },
+    {
+     "full_name": "Devin Vassell",
+     "player_id": 1630170,
+     "team_abbrev": "SAS"
+    },
+    {
+     "full_name": "Isaiah Stewart",
+     "player_id": 1630191,
+     "team_abbrev": "MEM"
+    },
+    {
+     "full_name": "Immanuel Quickley",
+     "player_id": 1630193,
+     "team_abbrev": "TOR"
+    },
+    {
+     "full_name": "Isaiah Joe",
+     "player_id": 1630198,
+     "team_abbrev": "DET"
+    },
+    {
+     "full_name": "Desmond Bane",
+     "player_id": 1630217,
+     "team_abbrev": "ORL"
+    },
+    {
+     "full_name": "Sam Merrill",
+     "player_id": 1630241,
+     "team_abbrev": "CLE"
+    },
+    {
+     "full_name": "Moses Moody",
+     "player_id": 1630541,
+     "team_abbrev": "GSW"
+    },
+    {
+     "full_name": "Isaiah Jackson",
+     "player_id": 1630543,
+     "team_abbrev": "LAC"
+    },
+    {
+     "full_name": "Justin Champagnie",
+     "player_id": 1630551,
+     "team_abbrev": "WAS"
+    },
+    {
+     "full_name": "Austin Reaves",
+     "player_id": 1630559,
+     "team_abbrev": "LAL"
+    },
+    {
+     "full_name": "Scottie Barnes",
+     "player_id": 1630567,
+     "team_abbrev": "TOR"
+    },
+    {
+     "full_name": "Ariel Hukporti",
+     "player_id": 1630574,
+     "team_abbrev": "PHI"
+    },
+    {
+     "full_name": "Scotty Pippen Jr.",
+     "player_id": 1630590,
+     "team_abbrev": "MEM"
+    },
+    {
+     "full_name": "Jalen Suggs",
+     "player_id": 1630591,
+     "team_abbrev": "ORL"
+    },
+    {
+     "full_name": "Gui Santos",
+     "player_id": 1630611,
+     "team_abbrev": "GSW"
+    },
+    {
+     "full_name": "Jordan Goodwin",
+     "player_id": 1630692,
+     "team_abbrev": "PHX"
+    },
+    {
+     "full_name": "Paolo Banchero",
+     "player_id": 1631094,
+     "team_abbrev": "ORL"
+    },
+    {
+     "full_name": "Chet Holmgren",
+     "player_id": 1631096,
+     "team_abbrev": "OKC"
+    },
+    {
+     "full_name": "Shaedon Sharpe",
+     "player_id": 1631101,
+     "team_abbrev": "POR"
+    },
+    {
+     "full_name": "Jalen Duren",
+     "player_id": 1631105,
+     "team_abbrev": "DET"
+    },
+    {
+     "full_name": "Mark Williams",
+     "player_id": 1631109,
+     "team_abbrev": "PHX"
+    },
+    {
+     "full_name": "Jalen Williams",
+     "player_id": 1631114,
+     "team_abbrev": "OKC"
+    },
+    {
+     "full_name": "Jaylin Williams",
+     "player_id": 1631119,
+     "team_abbrev": "OKC"
+    },
+    {
+     "full_name": "Julian Strawther",
+     "player_id": 1631124,
+     "team_abbrev": "DEN"
+    },
+    {
+     "full_name": "Christian Braun",
+     "player_id": 1631128,
+     "team_abbrev": "DEN"
+    },
+    {
+     "full_name": "Oscar Tshiebwe",
+     "player_id": 1631131,
+     "team_abbrev": "HOU"
+    },
+    {
+     "full_name": "Dominick Barlow",
+     "player_id": 1631230,
+     "team_abbrev": "PHI"
+    },
+    {
+     "full_name": "Mouhamed Gueye",
+     "player_id": 1631243,
+     "team_abbrev": "ATL"
+    },
+    {
+     "full_name": "Brandon Miller",
+     "player_id": 1641706,
+     "team_abbrev": "CHA"
+    },
+    {
+     "full_name": "Cason Wallace",
+     "player_id": 1641717,
+     "team_abbrev": "OKC"
+    },
+    {
+     "full_name": "Keyonte George",
+     "player_id": 1641718,
+     "team_abbrev": "UTA"
+    },
+    {
+     "full_name": "Dereck Lively II",
+     "player_id": 1641726,
+     "team_abbrev": "DAL"
+    },
+    {
+     "full_name": "Bilal Coulibaly",
+     "player_id": 1641731,
+     "team_abbrev": "WAS"
+    },
+    {
+     "full_name": "Reece Beekman",
+     "player_id": 1641736,
+     "team_abbrev": "WAS"
+    },
+    {
+     "full_name": "Adem Bona",
+     "player_id": 1641737,
+     "team_abbrev": "PHI"
+    },
+    {
+     "full_name": "Jordan Miller",
+     "player_id": 1641757,
+     "team_abbrev": "LAC"
+    },
+    {
+     "full_name": "Grant Nelson",
+     "player_id": 1641761,
+     "team_abbrev": "BKN"
+    },
+    {
+     "full_name": "Ben Sheppard",
+     "player_id": 1641767,
+     "team_abbrev": "IND"
+    },
+    {
+     "full_name": "Tristan Vukcevic",
+     "player_id": 1641774,
+     "team_abbrev": "WAS"
+    },
+    {
+     "full_name": "Yves Missi",
+     "player_id": 1642274,
+     "team_abbrev": "NOP"
+    },
+    {
+     "full_name": "Johnny Furphy",
+     "player_id": 1642277,
+     "team_abbrev": "IND"
+    },
+    {
+     "full_name": "Jaylon Tyson",
+     "player_id": 1642281,
+     "team_abbrev": "CLE"
+    },
+    {
+     "full_name": "Jamir Watkins",
+     "player_id": 1642364,
+     "team_abbrev": "WAS"
+    },
+    {
+     "full_name": "Thomas Sorber",
+     "player_id": 1642850,
+     "team_abbrev": "OKC"
+    },
+    {
+     "full_name": "Kon Knueppel",
+     "player_id": 1642851,
+     "team_abbrev": "CHA"
+    },
+    {
+     "full_name": "Asa Newell",
+     "player_id": 1642854,
+     "team_abbrev": "ATL"
+    },
+    {
+     "full_name": "Collin Murray-Boyles",
+     "player_id": 1642867,
+     "team_abbrev": "TOR"
+    },
+    {
+     "full_name": "Noah Penda",
+     "player_id": 1642869,
+     "team_abbrev": "ORL"
+    },
+    {
+     "full_name": "Maxime Raynaud",
+     "player_id": 1642875,
+     "team_abbrev": "SAC"
+    },
+    {
+     "full_name": "Nate Bittle",
+     "player_id": 1642927,
+     "team_abbrev": "TOR"
+    },
+    {
+     "full_name": "Keshon Gilbert",
+     "player_id": 1642933,
+     "team_abbrev": "ATL"
+    },
+    {
+     "full_name": "Will Richard",
+     "player_id": 1642954,
+     "team_abbrev": "GSW"
+    },
+    {
+     "full_name": "Mikel Brown Jr.",
+     "player_id": 1643414,
+     "team_abbrev": "BKN"
+    },
+    {
+     "full_name": "Morez Johnson Jr.",
+     "player_id": 1643516,
+     "team_abbrev": "DAL"
+    },
+    {
+     "full_name": "Jayden Quaintance",
+     "player_id": 1643519,
+     "team_abbrev": "SAS"
+    },
+    {
+     "full_name": "Henri Veesaar",
+     "player_id": 1643539,
+     "team_abbrev": "ATL"
+    },
+    {
+     "full_name": "Sergio de Larrea",
+     "player_id": 1643547,
+     "team_abbrev": "DAL"
+    },
+    {
+     "full_name": "Izaiyah Nelson",
+     "player_id": 1643593,
+     "team_abbrev": "ORL"
+    }
+   ]
+  }
+ ]
+}

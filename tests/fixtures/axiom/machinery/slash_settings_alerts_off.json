@@ -1,0 +1,45 @@
+{
+ "eastern_now": "2026-11-09T14:14:35.433777-05:00",
+ "http": [],
+ "provenance": {
+  "from": "a read-only database login",
+  "recorded": "2026-11-09T14:14:35.441897-05:00",
+  "clock": "eastern_now is the moment of the recording",
+  "writes": "the write is what Axiom would have sent; it was recorded, not made",
+  "ids": "the operator's id is an example from Discord's documentation",
+  "cut": [
+   "calls the machinery does not make were left out, and so were most of the fields its tests do not need",
+   "each database read kept is whole: its query, its parameters and every row"
+  ]
+ },
+ "queries": [
+  {
+   "db": "axiom",
+   "params": {
+    "__t": "tuple",
+    "v": [
+     "settings:175928847299117063"
+    ]
+   },
+   "query": "SELECT value FROM axiom_memory WHERE key = %s",
+   "rows": []
+  }
+ ],
+ "writes": [
+  {
+   "db": "axiom",
+   "params": {
+    "__t": "tuple",
+    "v": [
+     "settings:175928847299117063",
+     "{\"alerts\": false}",
+     {
+      "__t": "datetime",
+      "v": "2026-11-09T14:14:35.433777-05:00"
+     }
+    ]
+   },
+   "query": "INSERT INTO axiom_memory (key, value, updated_at) VALUES (%s, %s, %s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at"
+  }
+ ]
+}

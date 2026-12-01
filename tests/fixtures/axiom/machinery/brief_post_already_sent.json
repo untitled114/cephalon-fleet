@@ -1,0 +1,31 @@
+{
+ "eastern_now": "2026-11-09T07:00:00-05:00",
+ "http": [],
+ "provenance": {
+  "from": "a read-only database login",
+  "recorded": "2026-11-12T13:16:16.368141-05:00",
+  "clock": "eastern_now is the moment the case is about, which the clock was set to; the answers were read at `recorded`",
+  "cut": [
+   "calls the machinery does not make were left out, and so were most of the fields its tests do not need",
+   "each database read kept is whole: its query, its parameters and every row"
+  ]
+ },
+ "queries": [
+  {
+   "db": "axiom",
+   "params": {
+    "__t": "tuple",
+    "v": [
+     "2026-11-09",
+     "morning_brief"
+    ]
+   },
+   "query": "SELECT id FROM axiom_posts WHERE run_date = %s AND post_type = %s LIMIT 1",
+   "rows": [
+    {
+     "id": 199
+    }
+   ]
+  }
+ ]
+}

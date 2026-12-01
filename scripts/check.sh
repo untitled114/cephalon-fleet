@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # The definition of "passing" for this repository. CI runs exactly this script.
 #
-#   scripts/check.sh [--stage amir|lumen|all]     (default: all)
+#   scripts/check.sh [--stage amir|lumen|axiom|all]     (default: all)
 #
 # Every stage builds its environment under .ci/ from pinned requirements only, on a uv-managed
 # Python, so a laptop and CI resolve the same interpreter and packages.
 #   amir    Amir's own project: tests with his coverage gate, ruff check and format
 #   lumen   Lumen's own project: tests at 96% coverage, ruff 0.9.7 check and format
+#   axiom   Axiom's machinery on Python 3.11 with pinned versions: its tests at 96% coverage,
+#           black, isort and ruff
 # A skipped test fails its stage. Exit status 0 only if every selected stage passes.
 set -uo pipefail
 
@@ -21,7 +23,7 @@ stage="all"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --stage) stage="${2:?--stage needs a name}"; shift ;;
-        -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
     shift
@@ -53,9 +55,21 @@ run_lumen() {
         uvx --quiet ruff@0.9.7 format --check .
 }
 
+run_axiom() {
+    local py
+    py="$(mkenv axiom 3.11 axiom/requirements.txt)" || return 1
+    cd "$ROOT" &&
+        uv pip check --python "$py" &&
+        "$py" "${PYTEST[@]}" tests/axiom/machinery \
+            --cov=axiom --cov-report=term-missing:skip-covered --cov-fail-under=96 &&
+        uvx --quiet black@24.10.0 --check --quiet axiom tests &&
+        uvx --quiet isort@5.13.2 --check-only --quiet axiom tests &&
+        uvx --quiet ruff@0.17.2 check --quiet axiom tests
+}
+
 case "$stage" in
-    all) stages=(amir lumen) ;;
-    amir|lumen) stages=("$stage") ;;
+    all) stages=(amir lumen axiom) ;;
+    amir|lumen|axiom) stages=("$stage") ;;
     *) echo "unknown stage: $stage" >&2; exit 2 ;;
 esac
 

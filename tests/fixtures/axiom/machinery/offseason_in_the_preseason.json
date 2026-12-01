@@ -1,0 +1,28 @@
+{
+ "eastern_now": "2026-10-05T09:15:00-04:00",
+ "expected": true,
+ "http": [
+  {
+   "body": "{\"name\":\"Regular Season\",\"year\":2027,\"startDate\":\"2026-10-20T07:00Z\",\"endDate\":\"2027-04-12T06:59Z\"}",
+   "params": null,
+   "status": 200,
+   "url": "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/types/2"
+  },
+  {
+   "body": "{\"name\":\"Postseason\",\"year\":2027,\"startDate\":\"2027-04-17T07:00Z\",\"endDate\":\"2027-06-26T06:59Z\"}",
+   "params": null,
+   "status": 200,
+   "url": "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/types/3"
+  }
+ ],
+ "provenance": {
+  "from": "ESPN's public API",
+  "recorded": "2026-11-12T13:14:38.122141-05:00",
+  "clock": "eastern_now is the moment the case is about, which the clock was set to; the answers were read at `recorded`",
+  "cut": [
+   "calls the machinery does not make were left out, and so were most of the fields its tests do not need",
+   "ESPN's answers were cut to these fields: of a scoreboard leagues[0].calendar and per event id, date, name, shortName, status.type.state and shortDetail, and in its competition the competitors' team.abbreviation and score, notes[].headline and series.completed; of the season windows name, year, startDate and endDate"
+  ]
+ },
+ "queries": []
+}
