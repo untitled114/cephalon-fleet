@@ -1,0 +1,368 @@
+{
+ "timestamp": "2026-11-30T16:49:14.000Z",
+ "alerts": [
+  {
+   "id": "6ae391d00626089aa60f1071",
+   "activation": "2026-11-16T19:00:00.000Z",
+   "expiry": "2026-11-30T19:00:00.000Z",
+   "mission": {
+    "description": "Tenno United Alert",
+    "node": "Cinxia (Ceres)",
+    "nodeKey": "Cinxia (Ceres)",
+    "type": "Interception",
+    "typeKey": "Interception",
+    "faction": "Grineer",
+    "factionKey": "Grineer",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
+       "type": "Exilus Warframe Adapter",
+       "key": "Exilus Warframe Adapter",
+       "count": 1
+      }
+     ],
+     "credits": 10000,
+     "thumbnail": "https://cdn.warframestat.us/img/exilus-adapter.png",
+     "color": 8925997
+    },
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "maxWaveNum": 2,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Grineer Shipyards Interception",
+    "enemySpec": "Grineer Shipyards Defense A",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "requiredItemUniqueNames": [],
+    "levelAuras": []
+   },
+   "rewardTypes": [
+    "exilus"
+   ],
+   "tag": "LotusGift"
+  },
+  {
+   "id": "6ae3922e1fd7fa768c07b109",
+   "activation": "2026-11-16T19:00:00.000Z",
+   "expiry": "2026-11-30T19:00:00.000Z",
+   "mission": {
+    "description": "Tenno United Alert",
+    "node": "Valefor (Europa)",
+    "nodeKey": "Valefor (Europa)",
+    "type": "Excavation",
+    "typeKey": "Excavation",
+    "faction": "Corpus",
+    "factionKey": "Corpus",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+       "type": "Exilus Weapon Adapter",
+       "key": "Exilus Weapon Adapter",
+       "count": 2
+      }
+     ],
+     "credits": 10000,
+     "thumbnail": "https://cdn.warframestat.us/img/exilus-adapter.png",
+     "color": 8925997
+    },
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "maxWaveNum": 5,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Corpus Ice Planet Excavation",
+    "enemySpec": "Corpus Excavation A",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "requiredItemUniqueNames": [],
+    "levelAuras": []
+   },
+   "rewardTypes": [
+    "exilus"
+   ],
+   "tag": "LotusGift"
+  },
+  {
+   "id": "6b07efcb98f2dd94c70e60d1",
+   "activation": "2026-11-27T20:00:00.000Z",
+   "expiry": "2026-11-30T20:00:00.000Z",
+   "mission": {
+    "description": "Gift From The Lotus",
+    "node": "V Prime (Venus)",
+    "nodeKey": "V Prime (Venus)",
+    "type": "Survival",
+    "typeKey": "Survival",
+    "faction": "Corpus",
+    "factionKey": "Corpus",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/Forma",
+       "type": "Forma",
+       "key": "Forma",
+       "count": 1
+      }
+     ],
+     "credits": 10000,
+     "thumbnail": "https://cdn.warframestat.us/img/forma.png",
+     "color": 11638087
+    },
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "maxWaveNum": 10,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Corpus Ship Survival Raid",
+    "enemySpec": "Corpus Ship Survival A",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "requiredItemUniqueNames": [],
+    "levelAuras": []
+   },
+   "rewardTypes": [
+    "forma"
+   ],
+   "tag": "LotusGift"
+  },
+  {
+   "id": "6b07f0276712bc27000ecd4b",
+   "activation": "2026-11-27T20:00:00.000Z",
+   "expiry": "2026-11-30T20:00:00.000Z",
+   "mission": {
+    "description": "Gift From The Lotus",
+    "node": "Horend (Deimos)",
+    "nodeKey": "Horend (Deimos)",
+    "type": "Capture",
+    "typeKey": "Capture",
+    "faction": "Infested",
+    "factionKey": "Infested",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+       "type": "Exilus Weapon Adapter",
+       "key": "Exilus Weapon Adapter",
+       "count": 1
+      }
+     ],
+     "credits": 10000,
+     "thumbnail": "https://cdn.warframestat.us/img/exilus-adapter.png",
+     "color": 8925997
+    },
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Orokin Tower Derelict Capture",
+    "enemySpec": "Infested Squad D",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "requiredItemUniqueNames": [],
+    "levelAuras": []
+   },
+   "rewardTypes": [
+    "exilus"
+   ],
+   "tag": "LotusGift"
+  }
+ ],
+ "voidTrader": {
+  "id": "5d1e07a0a38e4a4fdd7cefca",
+  "activation": "2026-12-11T14:00:00.000Z",
+  "expiry": "2026-12-13T14:00:00.000Z",
+  "character": "Baro Ki'Teer",
+  "location": "Larunda Relay (Mercury)",
+  "inventory": [],
+  "psId": "5d1e07a0a38e4a4fdd7cefca0",
+  "initialStart": "1970-01-01T00:00:00.000Z",
+  "schedule": []
+ },
+ "cetusCycle": {
+  "id": "cetusCycle1796060100000",
+  "activation": "2026-11-30T16:45:00.000Z",
+  "expiry": "2026-11-30T17:35:00.000Z",
+  "isDay": false,
+  "state": "night",
+  "timeLeft": "45m 0s",
+  "isCetus": true
+ },
+ "cambionCycle": {
+  "id": "cambionCycle1796060100000",
+  "activation": "2026-11-30T16:45:00.000Z",
+  "expiry": "2026-11-30T17:35:00.000Z",
+  "timeLeft": "45m 0s",
+  "state": "vome"
+ },
+ "vallisCycle": {
+  "id": "vallisCycle1796057160000",
+  "activation": "2026-11-30T16:46:00.000Z",
+  "expiry": "2026-11-30T17:06:48.000Z",
+  "isWarm": false,
+  "state": "cold"
+ },
+ "steelPath": {
+  "currentReward": {
+   "name": "3x Forma",
+   "cost": 75
+  },
+  "activation": "2026-11-30T00:00:00.000Z",
+  "expiry": "2026-12-06T23:59:59.000Z",
+  "remaining": "6d 7h 9m 58s",
+  "rotation": [
+   {
+    "name": "Umbra Forma Blueprint",
+    "cost": 150
+   },
+   {
+    "name": "50,000 Kuva",
+    "cost": 55
+   },
+   {
+    "name": "Kitgun Riven Mod",
+    "cost": 75
+   },
+   {
+    "name": "3x Forma",
+    "cost": 75
+   },
+   {
+    "name": "Zaw Riven Mod",
+    "cost": 75
+   },
+   {
+    "name": "30,000 Endo",
+    "cost": 150
+   },
+   {
+    "name": "Rifle Riven Mod",
+    "cost": 75
+   },
+   {
+    "name": "Shotgun Riven Mod",
+    "cost": 75
+   }
+  ],
+  "evergreens": [
+   {
+    "name": "Veiled Riven Cipher",
+    "cost": 20
+   },
+   {
+    "name": "Bishamo Pauldrons Blueprint",
+    "cost": 15
+   },
+   {
+    "name": "Bishamo Cuirass Blueprint",
+    "cost": 25
+   },
+   {
+    "name": "Bishamo Helmet Blueprint",
+    "cost": 20
+   },
+   {
+    "name": "Bishamo Greaves Blueprint",
+    "cost": 25
+   },
+   {
+    "name": "10k Kuva",
+    "cost": 15
+   },
+   {
+    "name": "Primary Arcane Adapter",
+    "cost": 15
+   },
+   {
+    "name": "Secondary Arcane Adapter",
+    "cost": 15
+   },
+   {
+    "name": "Relic Pack",
+    "cost": 15
+   },
+   {
+    "name": "Stance Forma Blueprint",
+    "cost": 10
+   },
+   {
+    "name": "Trio Orbit Ephermera",
+    "cost": 3
+   },
+   {
+    "name": "Crania Ephemera",
+    "cost": 85
+   },
+   {
+    "name": "Counterbalance",
+    "cost": 35
+   },
+   {
+    "name": "Noggle Statue - Teshin",
+    "cost": 35
+   },
+   {
+    "name": "Gauss in Action Glyph",
+    "cost": 15
+   },
+   {
+    "name": "Grendel in Action Glyph",
+    "cost": 15
+   },
+   {
+    "name": "Protea in Action Glyph",
+    "cost": 15
+   },
+   {
+    "name": "Orokin Tea Set",
+    "cost": 15
+   },
+   {
+    "name": "Xaku in Action Glyph",
+    "cost": 15
+   }
+  ],
+  "incursions": {
+   "id": "spi:1795996800000",
+   "activation": "2026-11-30T00:00:00.000Z",
+   "expiry": "2026-11-30T23:59:59.000Z"
+  }
+ },
+ "duviriCycle": {
+  "id": "duviriCyclejoy1796061600000",
+  "activation": "2026-11-30T16:00:00.000Z",
+  "expiry": "2026-11-30T18:00:00.000Z",
+  "state": "joy",
+  "choices": [
+   {
+    "category": "normal",
+    "categoryKey": "EXC_NORMAL",
+    "choices": [
+     "Excalibur",
+     "Trinity",
+     "Ember"
+    ]
+   },
+   {
+    "category": "hard",
+    "categoryKey": "EXC_HARD",
+    "choices": [
+     "Torid",
+     "DualToxocyst",
+     "DualIchor",
+     "Miter",
+     "Atomos"
+    ]
+   }
+  ]
+ }
+}

@@ -186,7 +186,7 @@ class DiscordPlayer:
         ffmpeg: str,
         audio_filter: str,
         timeout: float = 60.0,
-        hear_wait: float = 5.0,
+        hear_wait: float = 8.0,
     ) -> None:
         self._voice_client_provider = voice_client_provider
         self._ffmpeg = ffmpeg

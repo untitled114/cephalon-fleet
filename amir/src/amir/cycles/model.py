@@ -11,9 +11,14 @@ from datetime import datetime, timedelta
 
 from amir.worldstate.wfcd import CycleSnapshot
 
-__all__ = ["NEXT_STATE", "WORLD_NAMES", "CycleSnapshot", "roll_forward"]
+__all__ = ["NEXT_STATE", "WORLD_NAMES", "WORLD_STATES", "CycleSnapshot", "roll_forward"]
 
-WORLD_NAMES = {"cetus": "Plains of Eidolon", "vallis": "Orb Vallis", "cambion": "Cambion Drift"}
+WORLD_NAMES = {
+    "cetus": "Plains of Eidolon",
+    "vallis": "Orb Vallis",
+    "cambion": "Cambion Drift",
+    "duviri": "Duviri",
+}
 NEXT_STATE = {
     "day": "night",
     "night": "day",
@@ -21,6 +26,19 @@ NEXT_STATE = {
     "cold": "warm",
     "fass": "vome",
     "vome": "fass",
+    # Duviri's moods, in the order the recording shows (tests/cycles/test_duviri.py).
+    "joy": "anger",
+    "anger": "envy",
+    "envy": "sorrow",
+    "sorrow": "fear",
+    "fear": "joy",
+}
+# Every state a world can be in; each state's length must be configured.
+WORLD_STATES = {
+    "cetus": ("day", "night"),
+    "vallis": ("warm", "cold"),
+    "cambion": ("fass", "vome"),
+    "duviri": ("joy", "anger", "envy", "sorrow", "fear"),
 }
 
 

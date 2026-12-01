@@ -1,4 +1,4 @@
-"""Three living cycle cards in the cycles channel, each edited in place when its world changes.
+"""Living cycle cards in the cycles channel, one per world, each edited in place on change.
 
 Each world is its own message. A tick rolls every world forward and touches only the worlds whose
 state or expiry differs from what the card last showed (kept in SQLite, so a restart reuses the
@@ -27,7 +27,7 @@ from datetime import datetime, timedelta
 
 from amir.clock import Clock
 from amir.cycles.cards import cycle_card
-from amir.cycles.model import NEXT_STATE, CycleSnapshot, roll_forward
+from amir.cycles.model import NEXT_STATE, WORLD_STATES, CycleSnapshot, roll_forward
 from amir.publishing.gate import ChannelKey, GatedWriter, MessageMissing, PublishError
 from amir.storage.repos import CycleCardRepo
 
@@ -54,6 +54,10 @@ class CycleService:
         self._durations = dict(durations)
         self._clock = clock
         self._snaps: dict[str, CycleSnapshot] = {}
+        # (world, state) pairs the feed gave and nobody knows, logged once each.
+        self._unknown: set[tuple[str, str]] = set()
+        # Worlds whose roll-forward raised and has not yet worked again (listed by failing()).
+        self._roll_broken: set[str] = set()
         self._lock = asyncio.Lock()
         # Posted cards whose (message_id, state, expiry) is not stored yet, by world.
         self._unsaved: dict[str, tuple[int, str, datetime]] = {}
@@ -66,16 +70,22 @@ class CycleService:
 
     async def apply_snapshots(self, snaps: Mapping[str, CycleSnapshot]) -> None:
         """Take fresh snapshots for configured worlds, ignoring any older than what we hold."""
-        now = self._clock.now()
+        # A world whose roll is broken counts as not held, so a good snapshot replaces it.
+        rolled = self._rolled()
         for world in self._worlds:
             snap = snaps.get(world)
             if snap is None:
                 continue
-            if not self._rollable(snap.state):
-                log.warning("cycle snapshot ignored world=%s: unknown state", world)
+            if not self._known(world, snap.state):
+                # The card goes on from the snapshot held, if there is one.
+                if (world, snap.state) not in self._unknown:
+                    self._unknown.add((world, snap.state))
+                    log.warning(
+                        "cycle snapshot ignored world=%s: unknown state %.40r", world, snap.state
+                    )
                 continue
-            held = self._snaps.get(world)
-            if held is not None and snap.expiry < roll_forward(held, now, self._durations).expiry:
+            held = rolled.get(world)
+            if held is not None and snap.expiry < held.expiry:
                 log.debug("cycle snapshot ignored world=%s: older than the rolled one", world)
                 continue
             self._snaps[world] = snap
@@ -92,6 +102,11 @@ class CycleService:
         if not self._writer.enabled:
             return
         await self._each_world(self._ensure)
+
+    @property
+    def worlds(self) -> tuple[str, ...]:
+        """The worlds a card is kept for, in order."""
+        return self._worlds
 
     def current(self) -> list[CycleSnapshot]:
         """Every world held so far, rolled to now, in configured world order."""
@@ -147,15 +162,32 @@ class CycleService:
     def _rolled(self) -> dict[str, CycleSnapshot]:
         """Every held snapshot rolled to now, in configured world order."""
         now = self._clock.now()
-        self._snaps = {
-            world: roll_forward(self._snaps[world], now, self._durations)
-            for world in self._worlds
-            if world in self._snaps
-        }
-        return dict(self._snaps)
+        rolled: dict[str, CycleSnapshot] = {}
+        for world in self._worlds:
+            if world not in self._snaps:
+                continue
+            try:
+                rolled[world] = roll_forward(self._snaps[world], now, self._durations)
+            except Exception as exc:  # one world's roll never stops the others
+                # Treated like a failing write: listed by failing(), warned again hourly, and
+                # asked about no more often than its backoff allows.
+                retry_at = self._retry_at.get(world)
+                if world not in self._roll_broken or retry_at is None or now >= retry_at:
+                    self._roll_broken.add(world)
+                    self._failed(world, exc, now, what="cycle not rolled forward")
+                continue
+            if world in self._roll_broken:
+                self._roll_broken.discard(world)
+                self._succeeded(world)
+        # A skipped world keeps the snapshot it had, so it can roll again once it can.
+        self._snaps = {**self._snaps, **rolled}
+        return rolled
 
-    def _rollable(self, state: str) -> bool:
-        return state in NEXT_STATE and {state, NEXT_STATE[state]} <= self._durations.keys()
+    def _known(self, world: str, state: str) -> bool:
+        """A state of this world, with lengths to roll it forward by."""
+        if state not in WORLD_STATES[world]:
+            return False
+        return {state, NEXT_STATE[state]} <= self._durations.keys()
 
     async def _post(self, snap: CycleSnapshot) -> None:
         result = await self._writer.send(ChannelKey.CYCLES, cards=[cycle_card(snap)])
@@ -198,7 +230,14 @@ class CycleService:
         await self._repo.save_state(snap.world, snap.state, snap.expiry)
         log.debug("cycle card edited world=%s state=%s", snap.world, snap.state)
 
-    def _failed(self, world: str, exc: Exception, now: datetime) -> None:
+    def _failed(
+        self,
+        world: str,
+        exc: Exception,
+        now: datetime,
+        *,
+        what: str = "cycle card update failed",
+    ) -> None:
         first = world not in self._delay
         delay = RETRY_BASE_SECONDS if first else min(self._delay[world] * 2, RETRY_MAX_SECONDS)
         self._delay[world] = delay
@@ -211,7 +250,8 @@ class CycleService:
             self._warned_at[world] = now
         log.log(
             logging.WARNING if warn else logging.DEBUG,
-            "cycle card update failed world=%s error=%s; retrying in %ss",
+            "%s world=%s error=%s; retrying in %ss",
+            what,
             world,
             type(exc).__name__,
             delay,

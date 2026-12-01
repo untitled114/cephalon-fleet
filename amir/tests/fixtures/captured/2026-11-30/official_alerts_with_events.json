@@ -1,0 +1,436 @@
+{
+ "Alerts": [
+  {
+   "_id": {
+    "$oid": "67b74d92b0e3149d6f0a7a6d"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740164400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740769200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode411",
+    "missionType": "MT_SABOTAGE",
+    "faction": "FC_OROKIN",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/Forma",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Orokin/OrokinTowerSabotageForest",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/OrokinSquadOne",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/OrokinSabotageGrineerForest",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "vipAgent": "/Lotus/Types/Enemies/Grineer/Vip/JetpackSisters/JetpackSisters",
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67b74de28b523c33d4031a66"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740164400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740769200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode11",
+    "missionType": "MT_MOBILE_DEFENSE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/SyndicateDogTags/UniversalSyndicateDogTag",
+       "ItemCount": 5
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerSettlementMobileDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/DesertGrineerSquadOne",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67b74e1924c95e69f309cf66"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740164400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740769200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode126",
+    "missionType": "MT_RESCUE",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCatalyst",
+       "ItemCount": 1
+      },
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/OrokinReactor",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusGasCityRescue",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusGasRemasterSquad",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/GamemodeExtraEnemySpecs/RescueGasCity",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67a2801a781e6253d8229566"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740178800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740184200000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_TERRITORY",
+    "faction": "FC_GRINEER",
+    "location": "SolNode195",
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerGalleonInterception",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerDefenseA",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 72494,
+    "maxWaveNum": 2,
+    "missionReward": {
+     "credits": 12500,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/JadeShadows/Resources/AscensionEventResourceItem",
+       "ItemCount": 10
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/JadeShadows/EventAlertTitle",
+    "questReq": "/Lotus/Types/Keys/JadeShadows/JadeShadowQuestKeyChain",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "JadeShadows",
+   "Icon": "/Lotus/Interface/Icons/WorldStatePanel/JadeShadowsEventBadge.png"
+  },
+  {
+   "_id": {
+    "$oid": "67a2801a781e6253d8229568"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740180600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740186000000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_DEFENSE",
+    "faction": "FC_GRINEER",
+    "location": "SolNode46",
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerSettlementDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/DesertGrineerDefenseA",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 153324,
+    "maxWaveNum": 5,
+    "missionReward": {
+     "credits": 5900,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/JadeShadows/Resources/AscensionEventResourceItem",
+       "ItemCount": 10
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/JadeShadows/EventAlertTitle",
+    "questReq": "/Lotus/Types/Keys/JadeShadows/JadeShadowQuestKeyChain",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "JadeShadows",
+   "Icon": "/Lotus/Interface/Icons/WorldStatePanel/JadeShadowsEventBadge.png"
+  },
+  {
+   "_id": {
+    "$oid": "67a2801a781e6253d822956a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740182400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740187800000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_RESCUE",
+    "faction": "FC_CORPUS",
+    "location": "SolNode43",
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusOutpostRescue",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusSquadA",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 170554,
+    "missionReward": {
+     "credits": 13400,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/JadeShadows/Resources/AscensionEventResourceItem",
+       "ItemCount": 10
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/JadeShadows/EventAlertTitle",
+    "questReq": "/Lotus/Types/Keys/JadeShadows/JadeShadowQuestKeyChain",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "JadeShadows",
+   "Icon": "/Lotus/Interface/Icons/WorldStatePanel/JadeShadowsEventBadge.png"
+  },
+  {
+   "_id": {
+    "$oid": "689df9f00000000000000000"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1755183600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1755529200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode709",
+    "missionType": "MT_MOBILE_DEFENSE",
+    "faction": "FC_INFESTATION",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 50000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/WaterFightBucks",
+       "ItemCount": 175
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Orokin/OrokinTowerDerelictMobileDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedExterminateMixed",
+    "minEnemyLevel": 25,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/WaterFightAlertMissionDesc"
+   },
+   "Tag": "WaterFight"
+  },
+  {
+   "_id": {
+    "$oid": "6ae3916ad246f70c6b0c7bd0"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1793646000000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1794855600000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode122",
+    "missionType": "MT_DEFENSE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/Forma",
+       "ItemCount": 3
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerOceanDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/SeaLabGrineerDefenseA",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 6
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6ad0d73b0dfe89c5d8229778"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1793865600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1793871000000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_HIVE",
+    "faction": "FC_INFESTATION",
+    "location": "SolNode166",
+    "levelOverride": "/Lotus/Levels/Proc/Infestation/InfestedCorpusShipSabotage",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedSquadB",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 222602,
+    "missionReward": {
+     "credits": 17000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/Events/RoadToTauEvent/RoadToTauEventResource",
+       "ItemCount": 50
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/TauPrologue/EventAlertTitle",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "RoadToTauEvent",
+   "Icon": "/Lotus/Interface/Icons/StoreIcons/Resources/Events/Moonflesh.png"
+  },
+  {
+   "_id": {
+    "$oid": "6ad0d73b0dfe89c5d822977a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1793867400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1793872800000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_SURVIVAL",
+    "faction": "FC_INFESTATION",
+    "location": "SolNode164",
+    "levelOverride": "/Lotus/Levels/Proc/Infestation/InfestedCorpusShipSurvival",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedSurvivalA",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 202498,
+    "maxWaveNum": 5,
+    "missionReward": {
+     "credits": 17000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/Events/RoadToTauEvent/RoadToTauEventResource",
+       "ItemCount": 50
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/TauPrologue/EventAlertTitle",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "RoadToTauEvent",
+   "Icon": "/Lotus/Interface/Icons/StoreIcons/Resources/Events/Moonflesh.png"
+  },
+  {
+   "_id": {
+    "$oid": "6ad0d73b0dfe89c5d822977c"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1793869200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1793874600000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_INFESTATION",
+    "location": "SolNode162",
+    "levelOverride": "/Lotus/Levels/Proc/Infestation/InfestedCorpusShipExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedSquadB",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 140357,
+    "missionReward": {
+     "credits": 17000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/Events/RoadToTauEvent/RoadToTauEventResource",
+       "ItemCount": 50
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/TauPrologue/EventAlertTitle",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "RoadToTauEvent",
+   "Icon": "/Lotus/Interface/Icons/StoreIcons/Resources/Events/Moonflesh.png"
+  }
+ ]
+}

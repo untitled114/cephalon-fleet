@@ -2,9 +2,57 @@
 
 All notable changes to Amir Beckett. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-11-30
+
+### Added
+
+- **Duviri** joins the living cycle cards: one card, edited in place through joy, anger, envy,
+  sorrow and fear (two hours each), each mood with a line of Amir's own and its own colour.
+  Switched on by adding `"duviri"` to `[cycles] worlds` with the five mood durations; a fault in
+  the Duviri entry of the community feed is counted as a world-state error in `/amir health` (an
+  unknown mood is logged) and costs the other three cards nothing.
+- **Weekly rotations**: one post a week in its own channel with the Circuit's Warframes, the
+  Steel Path Circuit weapons and Teshin's reward and next one. It waits up to `wait_minutes` for
+  Teshin's part and edits it in if it arrives later. A post that failed is searched for in the
+  channel before it is queued again, and none is made once its week is nearly over. Off by default
+  (`[rotations] enabled`); it needs its own channel, where Amir's role may view it, send messages,
+  embed links and read the history.
+- **Acrithis's weekly offers** in the weekly rotations post, as players report them on the Warframe
+  wiki and credited to it: shown only if the report is this week's, settled and plausible, corrected
+  if it is corrected. Off by default (`[rotations] acrithis`).
+- **Gift alerts**: the Lotus's gift alerts (and untagged ones; event alerts are left out) as one
+  post per set that starts and ends together, with each reward, mission and place, one last call
+  for sets over 72 hours, an edit of both when the set ends and an edit when it gains an alert. Names
+  come from the community feed and its item list, and a code path is never shown as a name. Off by
+  default (`[alerts] enabled`); Amir also needs Read Message History in the news channel.
+- **Unknown alert tags**: a set whose tag the settings do not name, and an untagged one, is posted
+  if it runs at least `unknown_min_run_hours` (12), up to `unknown_weekly_sets` (5) of a tag, or of
+  none, in any seven days; a further one is held. A new tag, an untagged alert that is too short and
+  an event alert that runs as long as a gift are each logged once a run. Alerts whose tag changes
+  are not posted again.
+- **Status lines**: `/amir status` has one for the gift alerts (live sets, held ones) and one for
+  the weekly rotations, and its outbox line counts the tries that were queued again as retried;
+  `/amir config validate` and `--check-config` say whether the two (and Acrithis) are on and whether the
+  rotations have a channel, without the id.
+- A schema migration (version 1 to 2) for the gift alerts and the weekly rotations. 0.1 runs on the
+  migrated database, so a rollback needs no database restore: put the old config back first. See
+  "Rolling back 0.2" in the README.
+- `scripts/render_previews.py` also renders the new cards from the real captures of 2026-11-30, and
+  a few cases no feed has shown yet, each labelled as injected.
 
 ### Changed
+
+- **The deploy minds the disk**: it needs `AMIR_MIN_FREE_GB` (11) free on the server, and removes what
+  earlier deploys left: Amir's untagged images beyond the newest three and build cache over 1 GB.
+- **Steam announcements keep their structure** like the forum's patch notes: headings in bold,
+  bullets, paragraphs, whole lines only, and an image's address is never shown.
+  Cards already posted keep their layout.
+- **Link trimming**: a run of four or more lines that are only links keeps two and counts the rest.
+- **Bullet spacing**: a blank line between a paragraph and its bullets, either way, in forum and
+  Steam news.
+- **Alienware giveaways are left out** of the news (`"alienware"` in `exclude_title_keywords`).
+- **The voice greeting waits longer to be heard**: `hear_wait` is 8 seconds (was 5), still well
+  within the 30 seconds a greeting lives.
 
 - **Amir follows the crowd.** He used to sit only in Warframe and stayed behind when the group
   moved on to other games' channels.
@@ -86,6 +134,8 @@ All notable changes to Amir Beckett. Versions follow [Semantic Versioning](https
 
 ### Fixed
 
+- A malformed alert entry is reported and skipped, and never loses the others; one stalled
+  Discord call costs one wait, not one per set.
 - Fewer failed first attempts when Amir joins voice (seen 2026-10-27: Discord closed 2 of 4 new
   voice sessions with 4006, "session no longer valid", about 60 ms after Amir identified;
   discord.py's retry connected a second later). Amir now pauses 0.5 s before a new voice

@@ -2,7 +2,8 @@
 
 Usage: uv run python scripts/render_previews.py [--out PATH] [--from-db DB]
 
-Without --from-db the cards are built from the real 2026-10-24 captures. With --from-db, the
+Without --from-db the cards are built from the real captures of 2026-10-24 and 2026-11-30, and a
+few 0.2.0 cases no feed has shown yet are injected into them, each captioned so. With --from-db, the
 `previews` table of a copy of the server database is rendered instead (what Amir would have
 posted while gated); the file is opened read-only and never written. Nothing is sent anywhere.
 """
@@ -16,6 +17,7 @@ import sys
 import tomllib
 from collections import defaultdict
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TextIO
@@ -26,6 +28,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from amir import persona  # noqa: E402
+from amir.alerts.cards import (  # noqa: E402
+    ShownSet,
+    call_card,
+    call_ended_card,
+    ended_card,
+    first_card,
+    show,
+)
+from amir.alerts.sets import group  # noqa: E402
 from amir.baro.cards import (  # noqa: E402
     arrival_stock,
     baro_arrival_messages,
@@ -37,20 +48,31 @@ from amir.baro.names import ItemNameIndex  # noqa: E402
 from amir.bot.commands import news_test_card  # noqa: E402
 from amir.cycles.cards import cycle_card  # noqa: E402
 from amir.cycles.model import roll_forward  # noqa: E402
+from amir.config.settings import AlertsSettings, CyclesSettings, RotationsSettings  # noqa: E402
 from amir.news.cards import news_card  # noqa: E402
 from amir.news.filtering import exclusion_reason  # noqa: E402
 from amir.news.forum_rss import parse_forum_rss  # noqa: E402
 from amir.news.steam import parse_steam_news  # noqa: E402
-from amir.worldstate.official import parse_void_trader  # noqa: E402
+from amir.publishing.sanitize import excerpt, plain_text  # noqa: E402
+from amir.rotations.acrithis import Report, parse_report  # noqa: E402
+from amir.rotations.cards import rotation_card, with_acrithis  # noqa: E402
+from amir.worldstate.official import (  # noqa: E402
+    parse_alerts,
+    parse_circuit,
+    parse_void_trader,
+)
 from amir.worldstate.wfcd import (  # noqa: E402
+    parse_alert_texts,
     parse_baro_location,
     parse_cycles,
     parse_inventory_names,
     parse_item_names,
+    parse_steel_path,
 )
 
 NY = ZoneInfo("America/New_York")
 CAPTURED = ROOT / "tests" / "fixtures" / "captured" / "2026-10-24"
+NEW = ROOT / "tests" / "fixtures" / "captured" / "2026-11-30"
 CONFIG = ROOT / "config" / "amir.example.toml"
 DEFAULT_OUT = ROOT / "docs" / "previews" / "cards.html"
 PREVIEW_NOW = datetime(2026, 10, 25, 1, 21, tzinfo=UTC)
@@ -59,6 +81,12 @@ CAPTURE_NOTE = (
 )
 STEAM_CARDS = 3
 DB_LIMIT = 200  # newest rows rendered per channel, so cycle edits never crowd out news
+PREVIEW_WEEK = datetime(2026, 11, 30, 0, 5, tzinfo=UTC)  # the Circuit week that began this day
+NYX_SEEN = datetime(2024, 12, 13, 1, 5, tzinfo=UTC)
+DAY_START = datetime(2025, 1, 31, 20, 0, tzinfo=UTC)  # the real 24-hour gift of 2025-01-31
+DAY_SEEN = DAY_START + timedelta(minutes=5)
+TODAY_SEEN = datetime(2026, 11, 30, 16, 50, tzinfo=UTC)  # 11:50 AM in New York
+UNTAG_SEEN = datetime(2025, 1, 10, 16, 5, tzinfo=UTC)
 HEADER = "Previews only. Nothing has been posted to Discord."
 
 # ---------------------------------------------------------------- building from captures
@@ -108,10 +136,10 @@ def build_from_captures(
     }
 
     durations = config["cycles"]["durations"]
-    cycles = [
-        cycle_card(roll_forward(snap, now, durations)).to_dict()
-        for snap in parse_cycles(wfcd).values()
-    ]
+    snaps, errors = parse_cycles(wfcd)
+    if errors:
+        raise SystemExit("the capture's cycles are incomplete: " + "; ".join(errors))
+    cycles = [cycle_card(roll_forward(snap, now, durations)).to_dict() for snap in snaps.values()]
 
     cards = {
         "News": news,
@@ -126,6 +154,274 @@ def build_from_captures(
         ]
     }
     return cards, text, nows
+
+
+def _gifts(
+    name: str,
+    now: datetime,
+    *,
+    texts: Mapping | None = None,
+    index: ItemNameIndex,
+    nth: int = 0,
+    start: datetime | None = None,
+) -> list[ShownSet]:
+    """The real sets of one captured alert file as the posts show them, in the settings'
+    defaults (event alerts stay out)."""
+    settings = AlertsSettings()
+    alerts, _ = parse_alerts((NEW / name).read_bytes())
+    found = group(alerts, now, tags=settings.tags, include_untagged=settings.include_untagged)
+    return [show(f, texts or {}, index, nth=nth) for f in found if start in (None, f.activation)]
+
+
+# Made up: no feed has shown any of these (tests/alerts/test_unfamiliar.py has the same ones).
+TAU_TAG = "TauSteelEssenceAlert"
+TAU_PARTS = (
+    ("/Lotus/Types/Items/Tau/LashaliBloom", "TauNode12", "MT_RACKET"),
+    (
+        "/Lotus/Types/Recipes/WarframeRecipes/FornaxHelmetBlueprint",
+        "FornaxHub1",
+        "MT_CONVOY_DEFENSE",
+    ),
+)
+
+
+def _unfamiliar(captured: Path, index: ItemNameIndex) -> ShownSet:
+    """Today's 14-day set with everything in it replaced by something nobody knows (injected)."""
+    doc = json.loads((captured / "official_alerts_today.json").read_bytes())
+    doc["Alerts"] = doc["Alerts"][: len(TAU_PARTS)]
+    for entry, (item, node, mission) in zip(doc["Alerts"], TAU_PARTS, strict=True):
+        info = entry["MissionInfo"]
+        entry["Tag"], info["location"], info["missionType"] = TAU_TAG, node, mission
+        info["missionReward"]["countedItems"][0]["ItemType"] = item
+    settings = AlertsSettings()
+    alerts, _ = parse_alerts(json.dumps(doc).encode())
+    (found,) = group(
+        alerts,
+        TODAY_SEEN,
+        tags=settings.tags,
+        include_untagged=settings.include_untagged,
+        event_tags=settings.event_tags,
+        unknown_min_run=timedelta(hours=settings.unknown_min_run_hours),
+    )
+    return show(found, {}, index, nth=0)
+
+
+def _acrithis_report(captured: Path) -> Report:
+    """The wiki's page as read on 2026-11-30, with what its server said with it."""
+    return parse_report(
+        (captured / "wiki_acrithis_current_offerings.html").read_bytes(),
+        last_modified="Mon, 30 Nov 2026 01:17:32 GMT",
+        read=TODAY_SEEN,
+    )
+
+
+def build_new_cards(
+    captured: Path = NEW,
+) -> tuple[dict[str, list[dict]], dict[str, list[datetime]], dict[str, list[str]]]:
+    """The cards of Amir 0.2.0, from the real captures of 2026-11-30 (and the injected cases,
+    captioned so), each with the moment it would post (so its relative times read as then) and a
+    plain caption."""
+    cards: dict[str, list[dict]] = {}
+    nows: dict[str, list[datetime]] = {}
+    captions: dict[str, list[str]] = {}
+
+    def add(section: str, card, when: datetime, caption: str) -> None:
+        cards.setdefault(section, []).append(card.to_dict())
+        nows.setdefault(section, []).append(when)
+        captions.setdefault(section, []).append(caption)
+
+    durations = CyclesSettings().durations
+    records = json.loads((captured / "wfcd_duviri_live.json").read_bytes())["records"]
+    for rec in records:
+        body = json.dumps({"duviriCycle": rec["duviriCycle"]}).encode()
+        snap = parse_cycles(body, worlds=["duviri"])[0]["duviri"]
+        when = snap.expiry - timedelta(seconds=durations[snap.state]) + timedelta(minutes=1)
+        add(
+            "Duviri",
+            cycle_card(roll_forward(snap, when, durations)),
+            when,
+            f"Mood: {rec['mood']}. Posts (as an edit of the one Duviri card) when the mood "
+            "changes, about every two hours.",
+        )
+
+    index = ItemNameIndex(parse_item_names((captured / "items_alert_names.json").read_bytes()))
+    week = parse_circuit((captured / "circuit_2026-11-30.json").read_bytes(), PREVIEW_WEEK)
+    steel = parse_steel_path((captured / "wfcd_steelpath_2026-11-30.json").read_bytes())
+    if week is None or steel is None:
+        raise SystemExit("the captures hold no Circuit week or no Teshin rotation")
+    wait = RotationsSettings().wait_minutes
+    for steel_known, delay, label in (
+        (
+            None,
+            wait,
+            f"Without Teshin: the community feed has no Teshin part yet, so it posts {wait} "
+            "minutes after the new week starts (wait_minutes), and Teshin's part is edited in "
+            "if it turns up later.",
+        ),
+        (
+            steel,
+            5,
+            "With Teshin: both feeds readable, so it posts a few minutes after the new week starts"
+            ".",
+        ),
+    ):
+        add(
+            "This week's rotations",
+            rotation_card(week, steel_known, index),
+            week.activation + timedelta(minutes=delay),
+            "Posts once a week (the week starts Sunday evening). " + label,
+        )
+    report = _acrithis_report(captured)
+    settle = RotationsSettings().acrithis_settle_minutes
+    add(
+        "This week's rotations",
+        with_acrithis(
+            rotation_card(week, steel, index), report.items, RotationsSettings().acrithis_url
+        ),
+        report.touched + timedelta(minutes=settle),
+        "With Acrithis: edited into the same post once the players' report on the wiki has stood "
+        f"for {settle} minutes. This is the real report of this week.",
+    )
+
+    nyx = _gifts("official_alerts_2024-12-12_nyx.json", NYX_SEEN, index=index)[0]
+    add(
+        "Gift alerts: the four-gift Nyx set",
+        first_card(nyx),
+        nyx.activation,
+        "First post: when the set is first seen, about five minutes after it starts.",
+    )
+    add(
+        "Gift alerts: the four-gift Nyx set",
+        call_card(nyx),
+        nyx.expiry - timedelta(hours=24),
+        "Last call: 24 hours before it ends (only for sets that run more than 72 hours).",
+    )
+    add(
+        "Gift alerts: the four-gift Nyx set",
+        ended_card(nyx),
+        nyx.expiry + timedelta(minutes=1),
+        "The ended edit: the first post is edited when the set ends.",
+    )
+    add(
+        "Gift alerts: the four-gift Nyx set",
+        call_ended_card(nyx),
+        nyx.expiry + timedelta(minutes=1),
+        "The ended edit of the last call: it is edited when the set ends, like the first post.",
+    )
+
+    day = _gifts("official_alerts_reward_types.json", DAY_SEEN, index=index, start=DAY_START)[0]
+    add(
+        "Gift alerts: a 24-hour gift",
+        first_card(day),
+        day.activation,
+        "First post. A 24-hour set gets no last call. The shortest real set captured "
+        "runs 24 hours (2025-01-31).",
+    )
+    add(
+        "Gift alerts: a 24-hour gift",
+        ended_card(day),
+        day.expiry + timedelta(minutes=1),
+        "The ended edit, when it ends.",
+    )
+
+    texts = parse_alert_texts((captured / "wfcd_alerts_today.json").read_bytes())
+    sets = _gifts("official_alerts_today.json", TODAY_SEEN, texts=texts, index=index)
+    for i, one in enumerate(sets):
+        add(
+            "Gift alerts: today's two real sets",
+            first_card(one),
+            TODAY_SEEN,
+            f"Set {i + 1}, live now: would post at once when 0.2.0 starts, on this day "
+            "(the real feed as read at 11:50 AM). Both sets end today, so no last call.",
+        )
+    first, second = sets
+    add(
+        "Gift alerts: two sets live at once",
+        first_card(first),
+        TODAY_SEEN,
+        "Injected case: the set that started first keeps the plain title.",
+    )
+    add(
+        "Gift alerts: two sets live at once",
+        first_card(replace(second, nth=1)),
+        TODAY_SEEN,
+        "Injected case: if the second set shared a start or an end with the first, it would "
+        'take the title "More from the Lotus". No two captured sets share one, so today\'s '
+        "two (above) both keep the plain title.",
+    )
+
+    untagged = _gifts("official_alerts_2025-01_untagged.json", UNTAG_SEEN, index=index)[0]
+    add(
+        "Gift alerts: an untagged alert",
+        first_card(untagged),
+        untagged.activation,
+        "First post of an alert the game gave no tag (real, 2025-01-10).",
+    )
+
+    unfamiliar = "Gift alerts: a set of wholly unfamiliar content"
+    tau = _unfamiliar(captured, index)
+    for card, when, what in (
+        (first_card(tau), tau.activation, "the first post"),
+        (call_card(tau), tau.expiry - timedelta(hours=24), "the last call"),
+        (ended_card(tau), tau.expiry + timedelta(minutes=1), "the first post, once it has ended"),
+        (
+            call_ended_card(tau),
+            tau.expiry + timedelta(minutes=1),
+            "the last call, once it has ended",
+        ),
+    ):
+        add(
+            unfamiliar,
+            card,
+            when,
+            "Injected case: a real set with its tag, rewards, places and missions replaced by "
+            "made-up Tau-like ones nobody knows, and no community feed. What people would see "
+            f"as {what}.",
+        )
+
+    add(
+        "Gift alerts: a set that grew",
+        first_card(replace(nyx, gifts=nyx.gifts[:2])),
+        nyx.activation,
+        "Injected case: the first post, when the feed listed only two gifts.",
+    )
+    add(
+        "Gift alerts: a set that grew",
+        first_card(nyx),
+        nyx.activation + timedelta(minutes=30),
+        "Injected case: the same post, edited when the other two gifts arrive.",
+    )
+    return cards, nows, captions
+
+
+def build_steam_comparison(
+    captured: Path = NEW,
+) -> tuple[dict[str, list[dict]], dict[str, list[datetime]], dict[str, list[str]]]:
+    """One full-length Steam announcement as 0.1 showed it and as 0.2.0 does."""
+    data = (captured / "steam_getnewsforapp_full.json").read_bytes()
+    items = parse_steam_news(data, "steam-announcements").items
+    contents = {i["title"]: i["contents"] for i in json.loads(data)["appnews"]["newsitems"]}
+    item = max(items, key=lambda i: len(contents[i.title]))  # the longest announcement
+    raw = contents[item.title]
+    old = replace(item, excerpt=excerpt(plain_text(raw)))
+    label = "Official Steam announcements"
+    section = "Steam announcement, in 0.1 and in 0.2.0"
+    when = item.published_at or PREVIEW_NOW
+    return (
+        {
+            section: [
+                news_card(old, source_label=label).to_dict(),
+                news_card(item, source_label=label).to_dict(),
+            ]
+        },
+        {section: [when, when]},
+        {
+            section: [
+                "In 0.1: the first lines as one run of plain text.",
+                "In 0.2.0: headings, bullets and paragraphs kept, whole lines only.",
+            ]
+        },
+    )
 
 
 def open_read_only(path: Path) -> sqlite3.Connection:
@@ -194,6 +490,7 @@ _TOKEN = re.compile(
     r"<t:(?P<unix>-?\d+)(?::(?P<style>[a-zA-Z]))?>"
     r"|\\(?P<esc>[\\*_~`|>#\[\]()-])"
     r"|\*\*(?P<bold>.+?)(?<!\\)\*\*"
+    r"|\[(?P<link>[^\[\]\n]+)\]\((?P<url>https://[^\s()<>\"]+)\)"
     r"|(?P<nl>\n)",
     re.DOTALL,
 )
@@ -241,7 +538,7 @@ def _timestamp(unix: int, style: str, now: datetime) -> str:
 
 
 def _markup(raw: str, now: datetime) -> str:
-    """Discord markdown (bold, backslash escapes, newlines) and timestamps, as safe HTML."""
+    """Discord markdown (bold, links, backslash escapes, newlines) and timestamps, as safe HTML."""
     out: list[str] = []
     pos = 0
     for m in _TOKEN.finditer(raw):
@@ -254,6 +551,8 @@ def _markup(raw: str, now: datetime) -> str:
             out.append(html.escape(m["esc"]))
         elif m["bold"] is not None:
             out.append(f"<strong>{_markup(m['bold'], now)}</strong>")
+        elif m["link"] is not None:
+            out.append(f'<a href="{html.escape(m["url"])}">{html.escape(m["link"])}</a>')
         else:
             out.append("<br>")
     out.append(html.escape(raw[pos:]))
@@ -431,7 +730,23 @@ def main(argv: list[str] | None = None) -> int:
         )
     else:
         cards, text, nows = build_from_captures()
-        page = render(cards, text, now=PREVIEW_NOW, note=CAPTURE_NOTE, nows_by_section=nows)
+        captions: dict[str, list[str]] = {}
+        for built in (build_new_cards(), build_steam_comparison()):
+            cards, nows, captions = (
+                {**cards, **built[0]},
+                {**nows, **built[1]},
+                {**captions, **built[2]},
+            )
+        page = render(
+            cards,
+            text,
+            now=PREVIEW_NOW,
+            note=CAPTURE_NOTE
+            + " The cards of 0.2.0 follow, from the real captures of 2026-11-30;"
+            + " a case no feed has shown yet is captioned as injected.",
+            nows_by_section=nows,
+            captions_by_section=captions,
+        )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(page, encoding="utf-8")
     print(f"wrote {args.out}")

@@ -15,11 +15,11 @@ FOOTER = "Amir Beckett · Cycle times via warframestat.us"
 
 @pytest.fixture
 def snaps(captured):
-    return parse_cycles(captured(CAPTURE))
+    return parse_cycles(captured(CAPTURE), CyclesSettings().worlds)[0]
 
 
 def test_cards_from_capture(snaps):
-    assert set(snaps) == set(WORLD_NAMES)
+    assert set(snaps) == set(CyclesSettings().worlds)
     for world, snap in snaps.items():
         card = cycle_card(snap)
         unix = int(snap.expiry.timestamp())

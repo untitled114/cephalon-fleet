@@ -1,9 +1,11 @@
+import json
 from pathlib import Path
 
 import feedparser
 import pytest
 
 from amir.news.forum_rss import parse_forum_rss
+from amir.news.steam import bbcode_to_html
 from amir.publishing.sanitize import structured_excerpt
 
 CAPTURES = Path(__file__).parent.parent / "fixtures" / "captured"
@@ -84,7 +86,8 @@ def test_hotfix_44_1_3_heading_paragraph_then_list() -> None:
     assert lines[0] == "**Arsenal Retuning Inbox Message**"
     assert lines[1].startswith("This hotfix brings changes to Ammo Efficiency, Riven Mods,")
     assert lines[1].endswith("(until December 31st 2026 at 11:59pm ET):")
-    assert lines[2] == "• 2 Built Forma + 100,000 Kuva"
+    assert lines[2] == ""
+    assert lines[3] == "• 2 Built Forma + 100,000 Kuva"
     assert len(out) <= 900
     assert lines[-1] == "…"
     full = set(_lines(structured_excerpt(html, limit=10**9)))
@@ -180,3 +183,106 @@ def test_excerpt_never_ends_on_a_heading_without_content() -> None:
 def test_inline_tags_add_no_spaces_before_punctuation(title_starts: str, line: str) -> None:
     entry = next(e for e in _entries("2026-10-24") if e.title.startswith(title_starts))
     assert line in _lines(structured_excerpt(entry.summary, limit=10**9))
+
+
+def _hotfix_44_1_3() -> str:
+    return _summary("2026-10-24", "Hotfix 44.1.3")
+
+
+def test_hotfix_44_1_3_has_a_blank_line_between_each_paragraph_and_its_bullets() -> None:
+    out = structured_excerpt(_hotfix_44_1_3())
+    lines = _lines(out)
+    assert len(lines) == 11
+    assert lines[0] == "**Arsenal Retuning Inbox Message**"
+    assert lines[1].startswith("This hotfix brings changes")
+    assert lines[2] == ""
+    assert lines[3] == "• 2 Built Forma + 100,000 Kuva"
+    assert lines[4].startswith("• NOTE: To ensure all players receive the inbox")
+    assert lines[5] == ""
+    assert lines[6].startswith("Players who have installed a Riven Splicer")
+    assert lines[7] == ""
+    assert lines[8] == "• 1 Riven Splicer + 100,000 Kuva"
+    assert lines[9].startswith("• NOTE: This inbox requires a script to run")
+    assert lines[10:] == ["…"]
+    assert len(out) <= 900
+
+
+def test_the_limit_counts_the_blank_lines() -> None:
+    html = _hotfix_44_1_3()
+    full = structured_excerpt(html, limit=10**9)
+    # The room that fits without the blank lines is gone: one more line was dropped. What is kept
+    # changes only where a whole line, or a blank one, and the closing "…" just fit.
+    ends = [i for i, char in enumerate(full) if char == "\n" and i > len(full) - 400]
+    limits = {end + len("\n…") + more for end in ends for more in (-1, 0, 1)}
+    assert len(limits) >= 12
+    for limit in sorted(limits & set(range(len(full)))):
+        out = structured_excerpt(html, limit=limit)
+        assert len(out) <= limit
+        assert not out.endswith("\n\n…")
+        assert "\n\n\n" not in out
+
+
+def test_a_heading_stays_directly_above_its_bullets_and_gets_one_blank_line_before_it() -> None:
+    full = structured_excerpt(_summary("2026-10-27", "Hotfix 44.1.4"), limit=10**9)
+    assert full.startswith("**Changes**\n• Reduced")
+    assert "\n\n**Fixes**\n• Fixed cases of The Icebind" in full
+    assert "\n\n\n" not in full
+
+
+def test_a_list_closes_with_one_blank_line_before_the_next_heading() -> None:
+    out = structured_excerpt(_summary("2026-10-27", "Hotfix 44.1.4"), limit=10**9)
+    assert f"{NBSP4}◦ Starlight Market\n{NBSP4}◦ Uranus Chamber\n\n**Fixes**\n" in out
+
+
+def test_nested_bullets_stay_tight() -> None:
+    out = structured_excerpt(_summary("2026-10-27", "Hotfix 44.1.4"), limit=10**9)
+    assert (
+        "• Fixed Amanata Pressure not applying to Heavy Slam Attacks.\n"
+        f"{NBSP4}◦ Also fixed Amanata Pressure only affecting one enemy per Heavy Attack."
+    ) in out
+
+
+def test_a_steam_list_sits_between_its_heading_and_the_next_heading() -> None:
+    raw = json.loads((CAPTURES / "2026-11-30" / "steam_getnewsforapp_full.json").read_bytes())
+    item = next(i for i in raw["appnews"]["newsitems"] if i["title"] == "Kullervo Prime Access")
+    out = structured_excerpt(bbcode_to_html(item["contents"]), limit=10**9)
+    assert (
+        "**Kullervo Prime Accessories**\n"
+        "• Kotinos Prime Armor Set\n"
+        "• Laenta Prime Syandana\n"
+        "• 90-Day Affinity Booster\n"
+        "• 90-Day Resource Booster\n"
+        "\n**WHAT ARE PRIMES?**\n"
+        "When you require the finest"
+    ) in out
+    assert "\n\n\n" not in out
+
+
+def test_a_list_first_has_a_blank_line_before_the_paragraph_after_it() -> None:
+    html = _hotfix_44_1_3()
+    start = html.index("<ul>")
+    end = html.index("</ul>", start) + len("</ul>")
+    out = structured_excerpt(html[start:end] + "<p>After the list.</p>")
+    assert out == (
+        "• 2 Built Forma + 100,000 Kuva\n"
+        "• NOTE: To ensure all players receive the inbox as intended, it will be delivered at"
+        " 3:30pm ET.\n\nAfter the list."
+    )
+
+
+def test_a_list_last_ends_on_its_last_bullet_with_no_blank_line() -> None:
+    html = _hotfix_44_1_3()
+    start = html.index("<ul>")
+    end = html.index("</ul>", start) + len("</ul>")
+    out = structured_excerpt("<p>Before the list.</p>" + html[start:end])
+    assert out.startswith("Before the list.\n\n• 2 Built Forma")
+    assert out.endswith("delivered at 3:30pm ET.")
+
+
+def test_truncation_at_a_list_boundary_keeps_the_ellipsis_right_after_the_last_bullet() -> None:
+    html = _hotfix_44_1_3()
+    full = structured_excerpt(html, limit=10**9)
+    head = full[: full.index("\n\nPlayers who have installed")]
+    out = structured_excerpt(html, limit=len(head) + 3 + 1)
+    assert out == head + "\n…"
+    assert "\n\n…" not in out

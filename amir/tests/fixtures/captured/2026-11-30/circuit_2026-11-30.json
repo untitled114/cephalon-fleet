@@ -1,0 +1,36 @@
+{
+ "EndlessXpSchedule": [
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795996800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "CategoryChoices": [
+    {
+     "Category": "EXC_NORMAL",
+     "Choices": [
+      "Excalibur",
+      "Trinity",
+      "Ember"
+     ]
+    },
+    {
+     "Category": "EXC_HARD",
+     "Choices": [
+      "Torid",
+      "DualToxocyst",
+      "DualIchor",
+      "Miter",
+      "Atomos"
+     ]
+    }
+   ]
+  }
+ ]
+}

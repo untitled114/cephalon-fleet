@@ -1,0 +1,210 @@
+{
+ "Time": 1796057408,
+ "Alerts": [
+  {
+   "_id": {
+    "$oid": "6ae391d00626089aa60f1071"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1794855600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796065200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode147",
+    "missionType": "MT_TERRITORY",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerShipyardsInterception",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerShipyardsDefenseA",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 2
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6ae3922e1fd7fa768c07b109"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1794855600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796065200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode216",
+    "missionType": "MT_EXCAVATE",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+       "ItemCount": 2
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusIcePlanetExcavation",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusExcavationA",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 5
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6b07efcb98f2dd94c70e60d1"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795809600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796068800000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode123",
+    "missionType": "MT_SURVIVAL",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/Forma",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipSurvivalRaid",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSurvivalA",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 10
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6b07f0276712bc27000ecd4b"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795809600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796068800000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode706",
+    "missionType": "MT_CAPTURE",
+    "faction": "FC_INFESTATION",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Orokin/OrokinTowerDerelictCapture",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedSquadD",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/GamemodeExtraEnemySpecs/CorpusCaptureTargets",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  }
+ ],
+ "VoidTraders": [
+  {
+   "_id": {
+    "$oid": "5d1e07a0a38e4a4fdd7cefca"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796997600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1797170400000"
+    }
+   },
+   "Character": "Baro'Ki Teel",
+   "Node": "MercuryHUB"
+  }
+ ],
+ "EndlessXpSchedule": [
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795996800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "CategoryChoices": [
+    {
+     "Category": "EXC_NORMAL",
+     "Choices": [
+      "Excalibur",
+      "Trinity",
+      "Ember"
+     ]
+    },
+    {
+     "Category": "EXC_HARD",
+     "Choices": [
+      "Torid",
+      "DualToxocyst",
+      "DualIchor",
+      "Miter",
+      "Atomos"
+     ]
+    }
+   ]
+  }
+ ]
+}

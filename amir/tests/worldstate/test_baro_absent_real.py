@@ -47,8 +47,8 @@ def test_next_activation_listed_at_least_72h_ahead():
 
 
 def test_wfcd_cycles_work_while_baro_absent():
-    cycles = parse_cycles(WFCD.read_bytes())
-    assert set(cycles) == {"cetus", "vallis", "cambion"}
+    cycles = parse_cycles(WFCD.read_bytes())[0]
+    assert set(cycles) == {"cetus", "vallis", "cambion", "duviri"}
     assert cycles["cetus"].state == "night"
     assert cycles["cetus"].expiry == datetime(2026, 10, 26, 17, 41, tzinfo=UTC)
     assert cycles["vallis"].state == "cold"

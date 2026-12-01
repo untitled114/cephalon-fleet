@@ -23,7 +23,7 @@ from amir.config.settings import PublishingSettings, Settings
 from amir.publishing.discord_sender import DiscordSender
 from amir.publishing.gate import ChannelKey, GatedWriter
 from amir.storage.db import Database
-from amir.storage.repos import VoiceHold, VoiceHoldRepo
+from amir.storage.repos import OutboxRepo, VoiceHold, VoiceHoldRepo
 from amir.voice.classify import VoiceEventKind
 from amir.voice.companion import VoiceEvent
 from amir.voice.follow import VoiceCensus
@@ -38,6 +38,7 @@ VOICE_ID = 3001
 NEWS_ID = 3002
 CYCLES_ID = 3003
 VOICE_LOG_ID = 3004
+ROTATIONS_ID = 3005
 ELSEWHERE_ID = 3999  # another voice channel in the guild (Arcade, say)
 PRIVATE_ID = 3998  # a voice channel hidden from Amir's role ("private voice")
 SECRET_ID = 3997  # another one hidden from him
@@ -66,6 +67,7 @@ def make_settings(tmp_path: Path, ffmpeg: str, clip: Path, *, publishing: bool =
         "news_channel_id": NEWS_ID,
         "cycles_channel_id": CYCLES_ID,
         "voice_log_channel_id": VOICE_LOG_ID,
+        "rotations_channel_id": ROTATIONS_ID,
     }
     return base.model_copy(
         update={
@@ -420,8 +422,9 @@ async def test_build_services_wires_one_gate(publishing, tmp_path, db, ffmpeg_ex
     assert isinstance(writer, GatedWriter)
     assert writer.enabled is publishing
     baro = s.worldstate._baro
-    for component in (s.outbox, s.cycles, baro, s.announcer):
+    for component in (s.outbox, s.cycles, baro, s.announcer, s.alerts, s.alerts._followup):
         assert component._writer is writer
+    assert s.rotations._followup._writer is writer
     assert senders_outside_the_gate(s) == []
     if publishing:
         assert isinstance(writer._sender, DiscordSender)
@@ -430,6 +433,7 @@ async def test_build_services_wires_one_gate(publishing, tmp_path, db, ffmpeg_ex
             ChannelKey.NEWS: NEWS_ID,
             ChannelKey.CYCLES: CYCLES_ID,
             ChannelKey.VOICE_LOG: VOICE_LOG_ID,
+            ChannelKey.ROTATIONS: ROTATIONS_ID,
         }
     else:
         assert writer._sender is None
@@ -444,6 +448,7 @@ async def test_build_services_passes_the_settings(harness):
         ChannelKey.NEWS: NEWS_ID,
         ChannelKey.CYCLES: CYCLES_ID,
         ChannelKey.VOICE_LOG: VOICE_LOG_ID,
+        ChannelKey.ROTATIONS: ROTATIONS_ID,
     }
     assert s.greetings._queue.maxsize == v.queue_capacity
     assert s.greetings._expiry == v.greeting_expiry_seconds
@@ -467,6 +472,9 @@ async def test_build_services_passes_the_settings(harness):
     assert s.news._role_id == harness.settings.discord.notification_role_id
     assert s.news._settings is harness.settings.news
     assert s.worldstate._settings is harness.settings.worldstate
+    assert s.worldstate._alerts is s.alerts and s.worldstate._rotations is s.rotations
+    assert s.alerts._settings is harness.settings.alerts
+    assert (s.alerts.enabled, s.rotations.enabled) == (False, False)  # as in the example
     assert s.cycles._worlds == tuple(harness.settings.cycles.worlds)
     assert s.fetcher is harness.fetcher
     assert s.http is harness.http
@@ -475,6 +483,7 @@ async def test_build_services_passes_the_settings(harness):
     # One clock for the services and the admin reports.
     assert s.clock is s.cycles._clock is s.news._clock is s.worldstate._clock
     assert s.clock is harness.kicks.clock is s.companion._wall_clock
+    assert s.clock is s.alerts._clock is s.rotations._clock
 
 
 async def test_baro_role_ping_comes_from_settings(tmp_path, db, ffmpeg_exe, voice_clip):
@@ -491,6 +500,30 @@ async def test_baro_role_ping_comes_from_settings(tmp_path, db, ffmpeg_exe, voic
     )
     assert bot.services.worldstate._baro._role_ping_id == 777
     assert bot.services.news._role_id == 777
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+@pytest.mark.parametrize("channel_id", [0, ROTATIONS_ID])
+async def test_rotations_need_a_channel(tmp_path, db, ffmpeg_exe, voice_clip, enabled, channel_id):
+    base = make_settings(tmp_path, ffmpeg_exe, voice_clip)
+    settings = base.model_copy(
+        update={
+            "discord": base.discord.model_copy(update={"rotations_channel_id": channel_id}),
+            "alerts": base.alerts.model_copy(update={"enabled": enabled}),
+            "rotations": base.rotations.model_copy(
+                update={"enabled": enabled, "wait_minutes": 7, "search_limit": 9}
+            ),
+        }
+    )
+    bot = AmirBot(
+        settings,
+        lambda client: build_services(client, settings, db, FakeHttpSession([]), BlockingFetcher()),
+    )
+
+    assert bot.services.alerts.enabled is enabled
+    assert bot.services.rotations.enabled is (enabled and channel_id == ROTATIONS_ID)
+    assert bot.services.rotations._wait.total_seconds() == 7 * 60
+    assert bot.services.rotations._followup._search_limit == 9
 
 
 # --- on_ready ---------------------------------------------------------------------------------
@@ -574,6 +607,98 @@ async def test_on_ready_survives_failed_reconcile_and_scan(harness, monkeypatch,
     assert set(WORKERS) <= running
     errors = [r for r in caplog.records if r.name == "amir.bot.client"]
     assert [r.levelno for r in errors] == [logging.ERROR, logging.ERROR]
+
+
+async def test_the_alerts_and_the_rotations_start_before_the_outbox_drains(harness, monkeypatch):
+    """After reconciliation, which may make a row pending again, and before any worker."""
+    s = harness.services
+    order: list[str] = []
+
+    def record(obj: object, attr: str, name: str) -> None:
+        real = getattr(obj, attr)
+
+        async def recording() -> None:
+            order.append(name)
+            await asyncio.sleep(0)  # another task's turn
+            await real()
+
+        monkeypatch.setattr(obj, attr, recording)
+
+    record(s.outbox, "reconcile_inflight", "reconcile")
+    record(s.alerts, "startup", "alerts")
+    record(s.rotations, "startup", "rotations")
+    real_start = s.supervisor.start
+
+    def start(name, factory):
+        order.append(name)
+        return real_start(name, factory)
+
+    monkeypatch.setattr(s.supervisor, "start", start)
+
+    await asyncio.gather(harness.bot.on_ready(), harness.bot.on_ready())
+    await settle()
+
+    assert order == ["reconcile", "alerts", "rotations", *WORKERS, "voice-startup"]
+
+
+@pytest.mark.parametrize("broken", ["reconcile", "alerts", "rotations"])
+async def test_a_startup_that_fails_is_logged_and_stops_nothing(
+    harness, monkeypatch, caplog, broken
+):
+    monkeypatch.setattr(client_module, "STARTUP_RETRY_SECONDS", 0)
+    s = harness.services
+    parts = {
+        "reconcile": (s.outbox, "reconcile_inflight"),
+        "alerts": (s.alerts, "startup"),
+        "rotations": (s.rotations, "startup"),
+    }
+    spies = {name: spy(monkeypatch, *part) for name, part in parts.items() if name != broken}
+
+    async def fails() -> None:
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(*parts[broken], fails)
+
+    with caplog.at_level(logging.ERROR, logger="amir.bot.client"):
+        await harness.bot.on_ready()
+    await settle()
+
+    assert [len(one.calls) for one in spies.values()] == [1, 1]
+    running = {t.get_name() for t in asyncio.all_tasks() if not t.done()}
+    assert set(WORKERS) <= running
+    (error,) = [r for r in caplog.records if r.name == "amir.bot.client"]
+    assert error.levelno == logging.ERROR and error.exc_info
+    what = {
+        "reconcile": "outbox reconciliation failed",
+        "alerts": "gift alerts startup failed",
+        "rotations": "weekly rotations startup failed",
+    }
+    assert error.getMessage().startswith(what[broken])
+
+
+async def test_on_ready_settles_the_posts_of_what_is_switched_off(harness):
+    """A row left in flight comes back as pending first; nothing of the two goes out."""
+    outbox = OutboxRepo(harness.db)
+    payload = {"cards": [], "text": None, "role_ping_id": None}
+    for kind, channel in (
+        ("alert", ChannelKey.NEWS),
+        ("rotations", ChannelKey.ROTATIONS),
+        ("news", ChannelKey.NEWS),
+    ):
+        await outbox.enqueue(kind, f"{kind}:1:2:3:first", channel, payload)
+        await outbox.mark_sending((await outbox.get_by_key(f"{kind}:1:2:3:first")).id)
+
+    await harness.bot.on_ready()
+
+    rows = {kind: await outbox.get_by_key(f"{kind}:1:2:3:first") for kind in ("alert", "rotations")}
+    assert {kind: (row.status, row.last_error) for kind, row in rows.items()} == {
+        "alert": ("failed", "not sent: gift alerts are switched off"),
+        "rotations": (
+            "failed",
+            "not sent: the weekly rotations are switched off or have no channel",
+        ),
+    }
+    assert (await outbox.get_by_key("news:1:2:3:first")).status != "failed"
 
 
 async def test_on_ready_logs_the_greeting_scan_counts(harness, voice_clip, caplog):
@@ -1471,3 +1596,46 @@ async def test_no_heartbeat_is_written_once_closing(harness, monkeypatch):
         harness.connector.disconnect_gate.set()
         await closing
     assert not await asyncio.to_thread(path.exists)
+
+
+async def test_a_startup_that_fails_is_tried_twice_more_before_the_workers_start(
+    harness, monkeypatch
+):
+    """An injected fault: the database is locked at first."""
+    s = harness.services
+    monkeypatch.setattr(client_module, "STARTUP_RETRY_SECONDS", 0)
+    real, calls = s.alerts.startup, []
+
+    async def locked_twice() -> None:
+        calls.append(len(calls))
+        if len(calls) < 3:
+            raise RuntimeError("database is locked")
+        await real()
+
+    monkeypatch.setattr(s.alerts, "startup", locked_twice)
+
+    await harness.bot.on_ready()
+
+    assert calls == [0, 1, 2]
+
+
+async def test_a_startup_that_keeps_failing_says_that_posts_may_still_go_out(
+    harness, monkeypatch, caplog
+):
+    s = harness.services
+    monkeypatch.setattr(client_module, "STARTUP_RETRY_SECONDS", 0)
+    calls = []
+
+    async def locked() -> None:
+        calls.append(1)
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(s.rotations, "startup", locked)
+
+    with caplog.at_level(logging.ERROR, logger="amir.bot.client"):
+        await harness.bot.on_ready()
+
+    assert len(calls) == 3
+    (record,) = [r for r in caplog.records if r.levelno == logging.ERROR]
+    assert "their pending posts may still go out" in record.getMessage()
+    assert "weekly rotations" in record.getMessage()

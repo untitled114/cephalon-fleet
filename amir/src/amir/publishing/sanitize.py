@@ -73,6 +73,14 @@ def escape_markdown(text: str) -> str:
     return _MARKDOWN.sub(r"\\\1", text)
 
 
+FEED_TEXT_CHARS = 150
+
+
+def feed_text(text: str) -> str:
+    """Feed text, made safe for a card: no pings, no markdown, bounded length."""
+    return truncate(neutralise_mentions(escape_markdown(text)), FEED_TEXT_CHARS)
+
+
 FORUM_EXCERPT_CHARS = 900
 _VOID_TAGS = {"br", "img", "hr", "meta", "link", "input", "wbr"}
 _LIST_TAGS = {"ul", "ol"}
@@ -201,6 +209,24 @@ def _is_heading(entry: str) -> bool:
     return entry.lstrip("\n").startswith("**") and entry.endswith("**")
 
 
+def _is_bullet(entry: str) -> bool:
+    return entry.lstrip("\n").startswith(("• ", _NESTED_BULLET))
+
+
+def _spaced(lines: list[str]) -> list[str]:
+    """A blank line (a leading newline) where a paragraph meets a bullet list, either way.
+
+    A heading already carries its own blank line before it and stays tight to what follows.
+    """
+    out: list[str] = []
+    for entry in lines:
+        if out and not entry.startswith("\n") and not _is_heading(out[-1]):
+            if _is_bullet(entry) != _is_bullet(out[-1]):
+                entry = "\n" + entry
+        out.append(entry)
+    return out
+
+
 def structured_excerpt(raw_html: str, limit: int = FORUM_EXCERPT_CHARS) -> str:
     """Forum HTML as headings, bullets and paragraphs, whole lines only, within limit."""
     builder = _TreeBuilder()
@@ -210,7 +236,7 @@ def structured_excerpt(raw_html: str, limit: int = FORUM_EXCERPT_CHARS) -> str:
     _blocks(builder.root.children, lines)
     if lines:
         lines[0] = lines[0].removeprefix("\n")
-    entries = lines
+    entries = _spaced(lines)
     full = "\n".join(entries)
     if len(full) <= limit:
         return full

@@ -3,13 +3,14 @@
 A Discord bot for one small Warframe server. Amir is a composed, dry-witted digital butler, not a
 generic notifier. He sits in voice with the biggest group and greets people with pre-recorded
 clips, logs arrivals, departures and moves in every voice channel, and posts official Warframe
-news, Baro Ki'Teer's visits and live open-world cycle cards.
+news, Warframe's gift alerts, Baro Ki'Teer's visits, the weekly rotations and live open-world cycle
+cards.
 
 > **Publishing is OFF by default.** Until the owner approves the card designs, Amir sends, edits
 > and deletes nothing in any Discord channel. Every would-be post is recorded as a preview
 > instead. See [Turning publishing on](#turning-publishing-on).
 
-- Version 0.1.0 ([CHANGELOG](CHANGELOG.md)).
+- Version 0.2.0 ([CHANGELOG](CHANGELOG.md)).
 - How it is built, and why: [`docs/architecture-and-reasoning.md`](docs/architecture-and-reasoning.md).
 
 ## Contents
@@ -106,11 +107,63 @@ news, Baro Ki'Teer's visits and live open-world cycle cards.
   with ducat and credit prices. The rest of his stock is summed up in one line of category
   counts, e.g. "Also aboard: Skins and armour 28 · Ship decorations 7 · Other 4 · Glyphs 3 ·
   Weapons 3". A visit without mods says "No mods this visit." above that line.
-- **Three living cycle cards** in their own channel: Plains of Eidolon (day/night), Orb Vallis
-  (warm/cold) and Cambion Drift (Fass/Vome). Each is posted once and then edited in place, with
+- **Living cycle cards** in their own channel: Plains of Eidolon (day/night), Orb Vallis
+  (warm/cold), Cambion Drift (Fass/Vome) and Duviri (joy, anger, envy, sorrow, fear: two hours
+  each). Each is posted once and then edited in place, with
   a live countdown.
-- **First start posts nothing.** Everything already in a feed is recorded as seen. After that,
-  dedup lives in SQLite, so restarts never re-post.
+- **Duviri** is the fourth living cycle card, in the same channel and the same way as the other
+  three: one card, edited in place as the mood passes from joy to anger, envy, sorrow and fear
+  (two hours each, ten for the round), with a short line of Amir's own for each mood. It needs
+  nothing new beyond `"duviri"` in `[cycles] worlds` and the five mood durations. If the
+  community feed has no Duviri entry (or an unusable one), the other three cards carry on and the
+  fault counts as a world-state error in `/amir health` (an unknown mood is logged); the card keeps the last mood it read and rolls it forward.
+- **Weekly rotations** is one post a week in a channel of its own: this week's Circuit
+  Warframes, the Steel Path Circuit weapons and Teshin's reward with what comes next. It posts a
+  few minutes after the week starts, once the community feed has Teshin's part, or after
+  `wait_minutes` without it (then the part is added by an edit when it turns up). It needs its own
+  channel and `[rotations] enabled = true`. Recommended for that channel: `@everyone` denied Send
+  Messages and Embed Links, and Amir's role allowed View Channel, Send Messages, Embed Links and
+  Read Message History. In an outage the official feed alone is enough for the Circuit. If Discord
+  is down, the outbox tries the post up to 8 times in about an hour, then Amir queues it again at
+  most every `requeue_hours` until `late_min_hours` before the week's end. Before it is queued again
+  the channel's last `search_limit` messages are searched for it, in case it landed, so a week is
+  effectively posted once; the outbox's own tries do not search, so a post that landed although
+  Discord answered with an error can be there twice, as with news and Baro. A post is not made once
+  its week is nearly over.
+- **Acrithis's weekly offers** can join that post (`[rotations] acrithis = true`), one to a line. No
+  feed has her stock, so the field reads "Acrithis (reported by players)" and links its source, one
+  page of the Warframe wiki that anyone may edit. The page is asked about once an hour whether it
+  changed. Its list is edited in only if the page was edited this week and was read again once it had
+  stood unchanged for `acrithis_settle_minutes`; any date its reporter gave can be read and is this
+  week's; it lists five different, plain names that are not what the post showed last week; and at
+  least `acrithis_min_known` of them are among `acrithis_known` (so a new item in the game's pool
+  needs no change here). A corrected list is edited in by the same rules; a list that was shown is
+  never taken away. Otherwise the field is left out and the rest of the post is untouched.
+- **Gift alerts** are Warframe's "alerts" that hand out a reward (the Lotus gifts, with the
+  untagged ones the game sometimes issues; event alerts are left out). A set of alerts that start
+  and end together is one post, naming each reward, its mission and place, and the credits. Sets
+  running more than 72 hours get one last call in their final 24 hours, and both the first post and
+  the last call are edited to say the set is over when it ends. A set that gains an alert has its
+  first post edited. Alerts that change their tag are not posted again. An untagged set, or one
+  whose tag the settings do not name, is posted only if it runs at least `unknown_min_run_hours`,
+  and up to `unknown_weekly_sets` of one tag (or of none) in any seven days, the longest first when
+  several come together; sets nobody was shown do not count (one still being tried does). A
+  further one is held (never posted)
+  and counted in `/amir status`. An event alert that runs as long as that is logged once a run, in
+  case it is a gift. It needs `[alerts] enabled = true`; it posts in the news channel, where Amir's
+  role also needs Read Message History.
+  In an outage a missing community feed only means plainer names (a code path is never shown as a
+  name). If Discord is down, the outbox tries the first post up to 8 times in about an hour, then
+  Amir queues it again at most every `requeue_hours`, until the set is too close to its end. Before
+  it is queued again the channel is searched for it, in case it landed, so a set is effectively
+  posted once; the outbox's own tries do not search, so a post that landed although Discord
+  answered with an error can be there twice, as with news and Baro. A gift that has been posted and
+  then vanishes from the feed gets no last call, but its post is still edited at its end.
+- **First start posts no old news.** Every news item already in a feed is recorded as seen. Gift
+  alerts that are live then, and that week's rotations, are posted at the first start with them
+  switched on. After that, dedup lives in SQLite, so a restart posts nothing again (the one exception is
+  under [Known limitations](#known-limitations-and-future-extensions): delivery is effectively
+  once).
 
 ### Operations
 
@@ -140,6 +193,7 @@ this way.
 | `publishing/` | Cards and Discord limits, sanitising, the gate, the sender, the outbox |
 | `news/` | Forum RSS and Steam parsers, filter, cards, polling pipeline |
 | `worldstate/`, `baro/`, `cycles/` | World-state polling, Baro milestones and cards, cycle cards |
+| `alerts/`, `rotations/` | Gift alert sets and their posts, the weekly rotations post |
 | `voice/` | Event classification, voice census and channel choice, stays and rejoin window, clip library, queue, voice session, announcer, companion |
 | `bot/` | Client lifecycle, task supervisor, `/amir` commands, status reports |
 
@@ -199,7 +253,7 @@ To use a local `.env`, run `set -a; . ./.env; set +a` first.
 **Previews** let you see the cards without Discord:
 
 ```bash
-uv run python scripts/render_previews.py              # real captured data -> docs/previews/cards.html
+uv run python scripts/render_previews.py              # captured data -> docs/previews/cards.html
 uv run python scripts/render_previews.py --from-db amir-copy.sqlite3   # what a gated run would have posted
 ```
 
@@ -255,9 +309,9 @@ events carry the member, so Amir needs no Members, Message Content or Presence i
 |---|---|---|
 | View Audit Log | 128 | Telling a moderator's kick from an accidental disconnect (the audit log's member-disconnect entries; Amir never reads anything else in it) |
 | View Channels | 1024 | Seeing the configured channels, and the voice channels he logs and may join |
-| Send Messages | 2048 | News, Baro, cycle and voice-log posts (only while publishing is on) |
+| Send Messages | 2048 | News, gift alert, Baro, weekly rotations, cycle and voice-log posts (only while publishing is on) |
 | Embed Links | 16384 | The cards are embeds |
-| Read Message History | 65536 | Finding his own post among recent messages after a crash mid-send |
+| Read Message History | 65536 | Finding his own post among recent messages: after a crash mid-send, and before a gift alert or weekly rotations post that failed is queued again (so it is needed in the news channel and in the rotations channel) |
 | Connect | 1048576 | Joining a voice channel |
 | Speak | 2097152 | Playing the greeting |
 
@@ -285,6 +339,7 @@ ping: every send uses `AllowedMentions.none()`, except that one configured role.
 | `AMIR_CONFIG` | no | Path to the TOML config. Default `config/amir.toml`; in the image, `/app/config/amir.toml`. |
 | `DEPLOY_SERVER` | for deploys | Used only by `scripts/deploy.sh`: the server's login, `user@host`. Set it here or as `DEPLOY_SERVER=user@host` in `.env.deploy` (git-ignored); there is no default. |
 | `AMIR_DEPLOY_DIR` | for deploys | Used only by `scripts/deploy.sh`: the server folder it syncs into and builds in. Set it here or as `AMIR_DEPLOY_DIR=<path>` in `scripts/.deploy.env` (git-ignored); there is no default, and a deploy without it stops. |
+| `AMIR_MIN_FREE_GB` | no | Used only by `scripts/deploy.sh`: how many GB (10^9 bytes) the server's disk must have free, 11 unless set here or in `scripts/.deploy.env`. With less, nothing is copied or built. |
 
 ## Configuration file
 
@@ -300,14 +355,16 @@ connecting to anything and never prints the token or a path.
 
 | Section | Keys (defaults) |
 |---|---|
-| `[discord]` | `guild_id`, `voice_channel_id`, `news_channel_id`, `cycles_channel_id`, `voice_log_channel_id` (all required); `notification_role_id = 0` (no pings) |
+| `[discord]` | `guild_id`, `voice_channel_id`, `news_channel_id`, `cycles_channel_id`, `voice_log_channel_id` (all required); `notification_role_id = 0` (no pings); `rotations_channel_id = 0` (no weekly rotations post) |
 | `[publishing]` | `enabled = false`. **The hard switch.** Only the owner turns it on. |
 | `[voice]` | `greetings_dir = "assets/greetings"`, `ffmpeg_path = "ffmpeg"`, `audio_filter = "loudnorm=I=-16:TP=-1.5:LRA=11"`, `leave_grace_seconds = 60`, `greeting_expiry_seconds = 30`, `queue_capacity = 5`, `rejoin_window_seconds = 120`, `greet_on_rejoin = false`, `announce_joins = true`, `announce_leaves = true`, `announce_moves = true`, `connect_timeout_seconds = 15`, `reconnect_max_attempts = 5`, `exclude_channel_ids = []`, `follow_settle_seconds = 30` |
-| `[news]` | `exclude_title_keywords = ["baro ki'teer", "soundtrack", "single release", "tennogen", "battlekit", "bundle", "merch", "plush"]`, `role_ping_categories = []`, and `[[news.sources]]` (no default entries; see [News sources](#news-sources)) |
+| `[news]` | `exclude_title_keywords = ["baro ki'teer", "soundtrack", "single release", "tennogen", "battlekit", "bundle", "merch", "plush", "alienware"]`, `role_ping_categories = []`, and `[[news.sources]]` (no default entries; see [News sources](#news-sources)) |
 | `[worldstate]` | `official_url = "https://api.warframe.com/cdn/worldState.php"`, `wfcd_url = "https://api.warframestat.us/pc"`, `items_url = "https://api.warframestat.us/items/?only=uniqueName,name"`, `interval_seconds = 300`, `flip_refresh_delay_seconds = 5`, `items_refresh_hours = 24` |
-| `[cycles]` | `worlds = ["cetus", "vallis", "cambion"]`, `durations = { day = 6000, night = 3000, warm = 400, cold = 1200, fass = 6000, vome = 3000 }` (seconds per phase) |
+| `[cycles]` | `worlds = ["cetus", "vallis", "cambion"]`, `durations = { day = 6000, night = 3000, warm = 400, cold = 1200, fass = 6000, vome = 3000, joy = 7200, anger = 7200, envy = 7200, sorrow = 7200, fear = 7200 }` (seconds per phase; every state of a listed world needs one; add `"duviri"` to `worlds` for its card, the example config does) |
 | `[baro]` | `warn_before_arrival_hours = 72`, `warn_before_departure_hours = 10` |
-| `[http]` | `connect_timeout_seconds = 10`, `read_timeout_seconds = 30`, `max_retries = 3`, `max_response_bytes = 5000000`, `user_agent = "AmirBeckett/0.1 (+Discord bot)"` |
+| `[alerts]` | `enabled = false`, `tags = ["LotusGift"]`, `event_tags = ["JadeShadows", "RoadToTauEvent", "WaterFight"]`, `unknown_min_run_hours = 12` and `unknown_weekly_sets = 5` (both for a tag in neither list, and for untagged alerts), `include_untagged = true`, `last_call_hours = 24`, `last_call_min_run_hours = 72`, `last_call_until_hours = 1`, `late_min_hours = 1`, `requeue_hours = 1`, `search_limit = 200` (messages), `edit_give_up_days = 7` |
+| `[rotations]` | `enabled = false`, `wait_minutes = 60` (for Teshin's part), `late_min_hours = 1`, `requeue_hours = 1`, `search_limit = 200` (messages); `acrithis = false`, `acrithis_url = "https://wiki.warframe.com/w/Acrithis/Current_Offerings"`, `acrithis_poll_minutes = 60`, `acrithis_settle_minutes = 60`, `acrithis_known = ["Kuva", "Forma", "Melee Riven Mod", "Pistol Riven Mod", "Rifle Riven Mod", "Shotgun Riven Mod", "Companion Weapon Riven Mod", "Primary Arcane Adapter", "Secondary Arcane Adapter", "Exilus Warframe Adapter", "Exilus Weapon Adapter", "Orokin Catalyst", "Orokin Reactor"]`, `acrithis_min_known = 4` |
+| `[http]` | `connect_timeout_seconds = 10`, `read_timeout_seconds = 30`, `max_retries = 3`, `max_response_bytes = 5000000`, `user_agent = "AmirBeckett/0.2 (+Discord bot)"` |
 | `[storage]` | `db_path = "data/amir.sqlite3"` |
 | `[logging]` | `level = "INFO"`, `heartbeat_path = "data/heartbeat"`, `voice_debug = false` |
 
@@ -397,7 +454,7 @@ ephemeral (only the asking admin sees it).
 
 | Command | What it does |
 |---|---|
-| `/amir status` | Brief overview: publishing state, voice, sources, outbox, next Baro and cycle change |
+| `/amir status` | Brief overview: publishing state, voice, sources, outbox, next Baro and cycle change, then the gift alerts (how many sets are live and until when, and how many were held in the last seven days) and the weekly rotations (their next change). The outbox line says "N retried" when a failed gift or rotations post was queued again: those tries are not counted as failed |
 | `/amir health` | How each part is running, including failing news sources and cycle cards, with no secrets |
 | `/amir version` | The installed version |
 | `/amir voice status` | Which voice channel Amir is in and why: "in #Arcade, with the most people", "pinned in #Warframe by a drag since ...", or held out by a kick. Then how many people are in each voice channel, counts only: "People in voice: #Warframe 3 · #Arcade 1". `/amir status` and `/amir health` show the same voice line. |
@@ -405,10 +462,10 @@ ephemeral (only the asking admin sees it).
 | `/amir voice test` | Queue a test greeting in whichever channel Amir is in; only while he is in voice with people, and where his role may speak (pinned in a channel where it may not, the reply says so) |
 | `/amir voice greetings` | Re-check the clips and report how many are valid |
 | `/amir news status` | Each source's last poll and success, plus the outbox counts |
-| `/amir news check` | Poll every source now. Dedup still applies, so nothing is posted twice. |
+| `/amir news check` | Poll every source now. Dedup still applies, so each item is effectively posted once. |
 | `/amir news sources` | The configured sources |
 | `/amir news test` | Publishing off: shows a test card in the reply only. Publishing on: posts a card labelled "Test: not a real announcement" to the news channel. |
-| `/amir config validate` | The redacted config report |
+| `/amir config validate` | The redacted config report: publishing, missing IDs, news sources, and whether the gift alerts and the weekly rotations are on and the latter have a channel |
 | `/amir cycles refresh` | Bring the cycle cards up to date now, and report each world's state and any card failing to update |
 | `/amir baro next` | Baro's next milestone times |
 
@@ -431,7 +488,9 @@ uv run ruff check . && uv run ruff format --check .
 
 - The tests never touch Discord or the network. Discord objects are faked.
 - Feed and world-state inputs are **real captures** in `tests/fixtures/captured/`. Edge cases
-  are derived from copies at test time, never hand-written.
+  are derived from copies at test time. Names no feed has shown yet, and faults, are put into real
+  entries by the tests and the previews, which say so ("injected").
+- What the captures and tables hold belongs to others: see [`THIRD_PARTY.md`](THIRD_PARTY.md).
 - Audio tests play a real recording: NASA's public-domain Apollo 11 clip in `tests/fixtures/audio/`.
 - FFmpeg comes from `PATH`, or else from `imageio-ffmpeg`.
 - `tests/test_packaging.py` runs the deploy script with fake `ssh` and `rsync`, so nothing leaves
@@ -484,6 +543,8 @@ What `scripts/deploy.sh` does:
   - Any of the five Discord IDs is still 0.
   - The project's `.venv` is missing. Run `uv sync`.
   - The config turns publishing on and `--allow-publishing` wasn't given.
+  - The server's disk has less than `AMIR_MIN_FREE_GB` free, or that can't be read (not in a dry
+    run).
 - **It rsyncs** the repo to the server folder set in `AMIR_DEPLOY_DIR` with `--delete`.
   - It excludes `.git`, `.venv`, `data`, every `.env*` file except `.env.example`,
     `docs/previews` and local caches. Excluded paths on the server, including its `.env`, are
@@ -497,6 +558,9 @@ What `scripts/deploy.sh` does:
   `docker compose build`. If that produced a different image, the image that was running is
   tagged `amir-beckett:previous` (for a rollback); a rebuild that changes nothing leaves that
   tag where it was. Then it runs `docker compose up -d --force-recreate`.
+- **It cleans up after itself, and says the free space before and after.** Amir's own untagged images
+  (by their compose project) beyond the newest three are removed, and build cache beyond 1 GB. A
+  tagged image is never removed. If the cleanup fails, the deploy stands.
 
 `--force-recreate` is what makes a config-only change take effect. `config/amir.toml` is a
 single-file bind mount, and rsync replaces the file rather than editing it, so a running
@@ -531,12 +595,11 @@ docker compose up -d                      # start again
 docker compose restart                    # restart
 docker compose run --rm --no-deps amir python -m amir --check-config    # validate the mounted config
 docker compose down                       # remove the container; the amir-data volume (database) stays
-docker image prune -f                     # delete dangling images left by rebuilds
 ```
 
-`docker image prune -f` deletes only untagged images. `amir-beckett:previous` keeps its tag,
-so the rollback image survives. Each deploy that builds a new image moves that tag to the image
-that was running, and the image it replaces becomes dangling.
+Each deploy that builds a new image moves `amir-beckett:previous` to the image that was running; the
+image it replaces becomes untagged, and the newest three of those are kept. An image worth keeping
+longer needs a tag of its own (`docker image tag amir-beckett:latest amir-beckett:<name>`).
 
 **Never run `docker compose down -v`.** It deletes the database volume.
 
@@ -598,12 +661,12 @@ recorded step:
    ```
 
 5. **Check that it took.** In `docker compose logs`, the newest startup line must read
-   `Amir Beckett 0.1.0 starting; publishing ON`, and `/amir status` must show `Publishing: ON`.
+   `Amir Beckett 0.2.0 starting; publishing ON`, and `/amir status` must show `Publishing: ON`.
 
 What happens when publishing goes on:
 
 - Nothing previewed while publishing was off is replayed.
-- Each of the three cycle cards is posted exactly once, then edited in place.
+- Each world's cycle card (four with Duviri switched on) is posted once, then edited in place.
 - News and Baro post from then on.
 
 **To turn publishing off again:**
@@ -657,7 +720,7 @@ docker compose logs amir | grep '"level": "ERROR"'
 
 ### Startup lines to expect
 
-- `Amir Beckett 0.1.0 starting; publishing OFF`
+- `Amir Beckett 0.2.0 starting; publishing OFF`
 - `slash commands synced`, or the sync failure in [Common problems](#common-problems).
 - `discord ready`
 - `greetings scanned: 1 valid, 0 invalid` (counts only, no file names; a failing clip is also
@@ -688,7 +751,7 @@ docker compose logs amir | grep '"level": "ERROR"'
 | `saving the voice hold failed: <error>; it holds in memory, and saving is retried` | The database refused the write, so the hold is in force but not yet saved. Amir saves it again after 1 s, then 2, 4 ... at most every 60 s, one such line per failed attempt, until it is saved or an admin lifts it. Fix the `/data` volume (space, permissions); the next attempt then saves it, with nothing else to do. `/amir voice reconnect` lifts the hold at any time, saved or not, and the retry stops. If Amir restarts before it is saved, the hold is lost and he rejoins with the group. |
 | `can't read the audit log; grant View Audit Log so a moderator's kick keeps Amir out` | Amir's role lacks View Audit Log, so he can't tell a kick from an accident and rejoins after every disconnect. Grant it (see [Permissions and intents](#permissions-and-intents)); the next disconnect is read correctly, no restart needed. |
 | `news fetch failed source=...` | That source is down or slow. The others keep polling, and `/amir news status` shows the last success. |
-| `outbox row ... failed after 8 attempts` | Discord kept refusing the post (permissions, or a deleted channel). Fix the channel; the row stays `failed` and is not retried automatically. |
+| `outbox row ... failed after 8 attempts` | Discord kept refusing the post (permissions, or a deleted channel). Fix the channel. A news or Baro row stays `failed` and is not retried automatically. A gift alert or rotations post is: while its set or week still lasts, Amir looks for it in the channel and, if it is not there, queues it again under a new key (the failed row stays, and `/amir status` counts it as retried). |
 | `docker compose ps` shows `unhealthy` | The Discord client hasn't been ready for a couple of minutes. Read the logs for gateway or token errors. |
 | Nothing is posted anywhere | Expected while `publishing.enabled = false`. |
 
@@ -743,8 +806,43 @@ That rolls back the code in the image. The synced files on the server are still 
 so the next deploy rebuilds from whatever you sync. For a lasting rollback, check out the
 earlier commit locally and run `scripts/deploy.sh`.
 
-The database is not rolled back. The 0.1 schema is version 1. If a future release migrates
-it, back up before upgrading.
+### Rolling back 0.2
+
+Before deploying 0.2, on the server: make a database [backup](#backup), and keep a copy of the
+config, which the deploy overwrites with yours:
+
+```bash
+cp -p <the deploy folder>/config/amir.toml ~/amir-backups/amir-0.1.toml
+```
+
+1. **Put the old config back**, on the 0.2 image:
+
+   ```bash
+   cd <the deploy folder>
+   cp -p ~/amir-backups/amir-0.1.toml config/amir.toml
+   docker compose up -d --no-build --force-recreate
+   ```
+
+   That alone turns the gift alerts, the weekly rotations and Duviri off and settles their unsent
+   posts as failed, so they do not go out (switched on again, a set or week that still lasts is
+   posted). Baro and the other cycle cards then send what 0.1 sent; news keeps 0.2's layout. What
+   0.2 posted stays in Discord as it is: Duviri's card stops changing, and gift posts are not marked
+   as over. Put the same file in your local `config/amir.toml`, or the next deploy brings the new
+   one back.
+2. **Only if 0.2's own code misbehaves**, and after step 1 (wait for `discord ready` in the logs:
+   unsent posts are settled only then), go back to the 0.1 image with the two
+   commands under [Rollback](#rollback) (if 0.2 was deployed in more than one build, `:previous` is
+   a 0.2 build: deploy the 0.1 commit instead). The database stays as it is: 0.1 runs on the
+   database 0.2 migrated.
+
+Two things to avoid:
+
+- **Going to the 0.1 image without step 1.** 0.1 refuses a config file that has the 0.2 keys, and
+  its outbox fails on a weekly rotations post that is still `pending` or `sending`. Step 1 settles
+  those.
+- **Restoring the database backup for a rollback.** It is only for a damaged database. News first
+  seen since the backup is posted again (up to 7 days of it), and when 0.2 runs on it later, it
+  posts the live gifts and the week's rotations again.
 
 ## Updating dependencies
 
@@ -778,8 +876,11 @@ says (`uv sync --frozen`).
 - **Delivery is effectively once, not provably exactly once.** A post counts as sent only after
   Discord confirms it. If Amir crashes after Discord accepted a post but before he recorded it,
   he searches the channel's last 50 messages for it at the next start. If he can't find it (it
-  was deleted, or has scrolled out of reach), he posts it again. After 8 failed attempts a post
-  is marked `failed` and left alone.
+  was deleted, or has scrolled out of reach), he posts it again. A failed attempt is repeated
+  without such a search, so a post that landed although Discord answered with an error can be there
+  more than once. After 8 failed attempts a post is marked `failed`. A news or Baro post is then
+  left alone; a gift alert or weekly rotations post is queued again while its set or week lasts,
+  after a search of the channel.
 - **A kick is recognised from the audit log.** Without View Audit Log every disconnect is
   treated as accidental, and Amir rejoins. Discord's member-disconnect entries don't say who was
   disconnected, and it folds a moderator's disconnects into one entry. So Amir compares the
@@ -833,7 +934,7 @@ says (`uv sync --frozen`).
 ### Future extensions
 
 - Community news sources: a new `kind` adapter plus configuration.
-- More open worlds (Earth, Zariman, Duviri): configuration plus a small mapping.
+- More open worlds (Earth, Zariman): configuration plus a small mapping.
 - Text-to-speech. See [docs/tts-evaluation.md](docs/tts-evaluation.md). It is not implemented,
   and news is never spoken.
 - Fleet health monitoring (Atlas).

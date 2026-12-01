@@ -1,0 +1,145 @@
+{
+ "alerts": [
+  {
+   "id": "67362ecb4fd6df38d002fae9",
+   "activation": "2024-11-15T19:00:00.000Z",
+   "startString": "-2d 10h 27m 50s",
+   "expiry": "2024-11-29T19:00:00.000Z",
+   "active": true,
+   "mission": {
+    "description": "Tenno United Alert",
+    "node": "Gaia (Earth)",
+    "nodeKey": "Gaia (Earth)",
+    "type": "Interception",
+    "typeKey": "Interception",
+    "faction": "Grineer",
+    "factionKey": "Grineer",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "count": 1,
+       "type": "Archon Crystal Boreal Mythic",
+       "key": "Archon Crystal Boreal Mythic"
+      }
+     ],
+     "credits": 10000,
+     "asString": "Archon Crystal Boreal Mythic + 10000cr",
+     "itemString": "Archon Crystal Boreal Mythic",
+     "thumbnail": "",
+     "color": 5198940
+    },
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "maxWaveNum": 2,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Grineer Forest Interception",
+    "enemySpec": "Grineer Defense Forest",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "levelAuras": []
+   },
+   "eta": "11d 13h 32m 9s",
+   "rewardTypes": [
+    "other"
+   ],
+   "tag": "LotusGift"
+  },
+  {
+   "id": "67362f4e50bcbfed3a0e9b2c",
+   "activation": "2024-11-15T19:00:00.000Z",
+   "startString": "-2d 10h 27m 50s",
+   "expiry": "2024-11-29T19:00:00.000Z",
+   "active": true,
+   "mission": {
+    "description": "Tenno United Alert",
+    "node": "Elara (Jupiter)",
+    "nodeKey": "Elara (Jupiter)",
+    "type": "Survival",
+    "typeKey": "Survival",
+    "faction": "Corpus",
+    "factionKey": "Corpus",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "count": 1,
+       "type": "Archon Crystal Nira Mythic",
+       "key": "Archon Crystal Nira Mythic"
+      }
+     ],
+     "credits": 10000,
+     "asString": "Archon Crystal Nira Mythic + 10000cr",
+     "itemString": "Archon Crystal Nira Mythic",
+     "thumbnail": "",
+     "color": 5198940
+    },
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "maxWaveNum": 10,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Corpus Gas City Survival",
+    "enemySpec": "Corpus Gas Survival",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "levelAuras": []
+   },
+   "eta": "11d 13h 32m 9s",
+   "rewardTypes": [
+    "other"
+   ],
+   "tag": "LotusGift"
+  },
+  {
+   "id": "67362fd550bcbfed3a0e9b2d",
+   "activation": "2024-11-15T19:00:00.000Z",
+   "startString": "-2d 10h 27m 50s",
+   "expiry": "2024-11-29T19:00:00.000Z",
+   "active": true,
+   "mission": {
+    "description": "Tenno United Alert",
+    "node": "Olympus (Mars)",
+    "nodeKey": "Olympus (Mars)",
+    "type": "Disruption",
+    "typeKey": "Disruption",
+    "faction": "Grineer",
+    "factionKey": "Grineer",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "count": 1,
+       "type": "Archon Crystal Amar Mythic",
+       "key": "Archon Crystal Amar Mythic"
+      }
+     ],
+     "credits": 10000,
+     "asString": "Archon Crystal Amar Mythic + 10000cr",
+     "itemString": "Archon Crystal Amar Mythic",
+     "thumbnail": "",
+     "color": 5198940
+    },
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "maxWaveNum": 8,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Grineer Settlement Disruption",
+    "enemySpec": "Grineer Settlement Survival A",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "levelAuras": []
+   },
+   "eta": "11d 13h 32m 9s",
+   "rewardTypes": [
+    "other"
+   ],
+   "tag": "LotusGift"
+  }
+ ]
+}

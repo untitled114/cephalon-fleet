@@ -1,6 +1,6 @@
 # Amir Beckett: architecture and the reasoning behind it
 
-- **Written:** 2026-10-27, for version 0.1.0 as deployed on the production server.
+- **Written:** 2026-10-27, for version 0.1.0; brought up to date for 0.2.0 on 2026-11-30.
 - **Companions:** [`architecture.md`](architecture.md) maps the modules and the data flow. This
   document explains **why** the system is built the way it
   is: the decision, the reason, what else was considered, and what it costs.
@@ -12,23 +12,26 @@
 Amir is **one Python 3.12 process** in one Docker container. Inside it, a discord.py client and a
 handful of supervised background tasks share one asyncio event loop. Pollers read the official
 Warframe sources and the community world-state API. They turn what they find into **cards**, and
-queue news and Baro posts in a **SQLite outbox**. A single **publishing gate** decides whether
+queue news, Baro, gift alert and weekly rotations posts in a **SQLite outbox**. A single **publishing gate** decides whether
 anything actually reaches a Discord channel. The voice side listens to voice-state events in
 every voice channel, writes arrival, departure and move lines through the same gate, sits with
 the biggest group, and plays the owner's greeting clip through FFmpeg. Every decision (what is
-news, when Baro is due, which cycle is live, who counts as arriving, which channel to sit in)
+news, when Baro is due, which alert is a gift, which cycle is live, who counts as arriving, which
+channel to sit in)
 lives in a core with no Discord imports. Thin adapters connect that core to Discord, HTTP,
 SQLite and FFmpeg.
 
 ```
- Forum RSS, Steam API ───▶ NewsPipeline ──┐
- Official world state ───▶ BaroService ───┼─▶ outbox (SQLite) ─▶ OutboxWorker ─┐
- WFCD world state ───────▶ CycleService ──┼──────── 3 living cards ────────────┤
- Voice-state events ─────▶ VoiceCompanion ┴─▶ voice-log lines (memory) ────────┤
-                                 │                                             ▼
-                                 │                                   GatedWriter (the gate)
-                                 │                                    ON  ─▶ Discord channels
-                                 │                                    OFF ─▶ previews table
+ Forum RSS, Steam API ───▶ NewsPipeline ─────┐
+ World state (official ┬─▶ BaroService ──────┤
+   and WFCD's)         ├─▶ AlertsService ────┼─▶ outbox (SQLite) ─▶ OutboxWorker ─┐
+   and a wiki page     ├─▶ RotationsService ─┘                                    │
+                       └─▶ CycleService ──────── 4 living cards ──────────────────┤
+ Voice-state events ─────▶ VoiceCompanion ────── voice-log lines (memory) ────────┤
+                                 │                                                ▼
+                                 │                                      GatedWriter (the gate)
+                                 │                                       ON  ─▶ Discord channels
+                                 │                                       OFF ─▶ previews table
                                  └─▶ voice-follow, GreetingQueue ─▶ the busiest voice channel
 ```
 
@@ -37,8 +40,7 @@ SQLite and FFmpeg.
 These are the project's standing rules and anti-goals. When two designs both
 worked, the one that served these better won.
 
-1. **Nothing reaches a channel without the owner's approval.** ("Do not send any cards to any
-   channels before I approve it.") This outranks everything else.
+1. **Nothing reaches a channel without the owner's approval.** This outranks everything else.
 2. **Low noise.** No historical dump on first start, no double posts after a restart, no new
    message per cycle change, no pings.
 3. **Survive quietly.** Restarts, Discord hiccups and source outages must not lose posts,
@@ -46,7 +48,8 @@ worked, the one that served these better won.
 4. **No surveillance.** Who was in voice, and when, is never stored or logged.
 5. **Official sources first.** Community data only where the official source lacks it.
 6. **Real data only in tests.** Fixtures are captured from the real sources. Edge cases are
-   derived from those captures. The audio is a real recording, NASA's public-domain Apollo 11 clip.
+   derived from those captures, and a fault or a name no feed has shown yet is put into a real entry
+   by a test that says so. The audio is a real recording, NASA's public-domain Apollo 11 clip.
 
 ---
 
@@ -133,14 +136,14 @@ worked, the one that served these better won.
   seen and posts nothing. A never-seen item dated more than 7 days back is also recorded without
   being posted, because the forum feed is ordered by activity and old topics can resurface. Both
   rules serve principle 2.
-- **Cycle cards don't use the outbox** (§3.7). They are edits to three fixed messages, not a
+- **Cycle cards don't use the outbox** (§3.7). They are edits to fixed messages, one per world, not a
   stream of posts.
 
 ### 3.6 SQLite for state
 
 - **Decision.** One SQLite file (WAL mode) on a named Docker volume. The tables are `outbox`,
-  `news_items`, `source_state`, `baro_visits`, `cycle_cards`, `item_names`, `previews` and
-  `kv`. Migrations are versioned and every query is parameterised.
+  `news_items`, `source_state`, `baro_visits`, `cycle_cards`, `alert_sets`, `rotation_posts`,
+  `item_names`, `previews` and `kv`. Migrations are versioned and every query is parameterised.
 - **Why.**
   - The data is tiny: a few hundred rows.
   - There's one writer, Amir.
@@ -152,10 +155,10 @@ worked, the one that served these better won.
 - **Cost.** Transactional writers share one connection, so `Database.transaction()` serialises
   them behind a lock. The load is small, so this costs nothing in practice.
 
-### 3.7 Three living cycle cards, edited in place
+### 3.7 Living cycle cards, edited in place
 
-- **Decision.** Exactly three messages in the cycles channel, one each for Plains of Eidolon, Orb Vallis
-  and Cambion Drift. Each is posted once, then edited when that world changes state. The
+- **Decision.** Exactly one message per world in the cycles channel: Plains of Eidolon, Orb Vallis,
+  Cambion Drift and Duviri. Each is posted once, then edited when that world changes state. The
   message IDs are stored, so a restart reuses them. A deleted card is posted again, once.
 - **Why.**
   - Each world gets its own card, updated on its own schedule: never one combined card, and
@@ -179,7 +182,11 @@ worked, the one that served these better won.
 | Major announcements | Steam Web API, `feeds=steam_community_announcements` | Structured JSON with a stable `gid`, posted by DE staff. Without the `feeds=` filter it also returns third-party press. The Steam store RSS was rejected: it missed an official post. warframe.com has no RSS, and scraping it would duplicate this API. |
 | Baro timing and stock | Official world state | Official first. In the 2026-10-26 capture it already listed his next visit about 90 hours ahead, so the 72-hour card can be on time. |
 | Item names for Baro's stock | WFCD item database, cached in SQLite and refreshed daily | The official manifest gives only internal paths. After a failed fetch, the cache is retried an hour later. |
-| Open-world cycles | WFCD (`api.warframestat.us`) | The official file has no Orb Vallis cycle, and WFCD computes all three. |
+| Open-world cycles | WFCD (`api.warframestat.us`) | The official file has no Orb Vallis cycle, and WFCD computes every world. |
+| Gift alerts | Official world state; WFCD for names | The official file has each alert's times, tag and reward path. A name WFCD lacks is made from the path's words, so an outage never stops a post. |
+| The Circuit's week | Official world state | It lists the week's Warframes and weapons with its exact start and end. |
+| Teshin's reward | WFCD | The official file doesn't have it. |
+| Acrithis's weekly offers | One page of the Warframe wiki | No feed has them. Players keep the page, so the post says so and shows a list only if it looks right. |
 
 - **The announcement filter** is an editable keyword list matched against titles: Baro posts,
   soundtracks, TennoGen, bundles, merch and plush. Every skipped item is logged with the keyword
@@ -263,7 +270,7 @@ worked, the one that served these better won.
   - Discord encrypts voice end to end (DAVE) and re-keys the call whenever someone joins. Audio
     sent before the new arrival's client has the key is dropped, and that cut the start of the
     greeting.
-  - Amir now waits, checking every 50 ms for at most 5 seconds, until three things are true:
+  - Amir now waits, checking every 50 ms for at most `hear_wait` (8 seconds), until three things are true:
     his session is ready, the arrival is in the encrypted group, and no key change is pending.
     Only then does the clip start.
   - The log records each wait. The first greeting after the fix waited 904 ms. Before the fix,
@@ -409,12 +416,12 @@ worked, the one that served these better won.
 ### 3.16 Testing: real data only
 
 - **Decision.** Feed, API and world-state tests run against responses captured from the real
-  sources on 2026-10-24 (Baro present) and 2026-10-26 (Baro away). Malformed and edge-case inputs
-  are derived from those captures at test time. Audio tests use a real recording (NASA's
+  sources on 2026-10-24 (Baro present), 2026-10-26 (Baro away), 2026-10-27 and 2026-11-30 (alerts,
+  rotations, Duviri, Steam's full announcements). Malformed and edge-case inputs are derived from
+  those captures at test time, injected faults and unknown names included. Audio tests use a real recording (NASA's
   public-domain Apollo 11 clip) and copies of it. Discord objects are faked; data never is.
-- **Why.** Synthetic data is never used: tests exercise exactly what the real sources send. Real
-  captures also caught
-  things invented data would have hidden:
+- **Why.** Tests exercise what the real sources send. Real captures also caught things invented data
+  would have hidden:
   - The official world state is served as `text/html`.
   - The forum feed isn't in date order.
   - FFmpeg exits 0 on a truncated clip.
@@ -438,7 +445,7 @@ worked, the one that served these better won.
 
 - **A new news source:** one adapter, plus a `[[news.sources]]` entry. Baseline, dedup and the
   outbox come for free.
-- **More open worlds** (Earth, Zariman, Duviri are already in the data): configuration plus a
+- **More open worlds** (Earth and Zariman are already in the data): configuration plus a
   small mapping.
 - **Text-to-speech:** a TTS source would render to a file and go through the same `Player` port
   and greeting queue. See [`tts-evaluation.md`](tts-evaluation.md).

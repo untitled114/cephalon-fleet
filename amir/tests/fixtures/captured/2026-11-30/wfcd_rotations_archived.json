@@ -1,0 +1,794 @@
+{
+ "copies": [
+  {
+   "copy": "w_20231026084702",
+   "timestamp": "2023-10-26T08:45:31.000Z",
+   "steelPath": {
+    "currentReward": {
+     "name": "50,000 Kuva",
+     "cost": 55
+    },
+    "activation": "2023-10-23T00:00:00.000Z",
+    "expiry": "2023-10-29T23:59:59.000Z",
+    "remaining": "3d 15h 14m 20s",
+    "rotation": [
+     {
+      "name": "Umbra Forma Blueprint",
+      "cost": 150
+     },
+     {
+      "name": "50,000 Kuva",
+      "cost": 55
+     },
+     {
+      "name": "Kitgun Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "3x Forma",
+      "cost": 75
+     },
+     {
+      "name": "Zaw Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "30,000 Endo",
+      "cost": 150
+     },
+     {
+      "name": "Rifle Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "Shotgun Riven Mod",
+      "cost": 75
+     }
+    ],
+    "evergreens": [
+     {
+      "name": "Veiled Riven Cipher",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Pauldrons Blueprint",
+      "cost": 15
+     },
+     {
+      "name": "Bishamo Cuirass Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "Bishamo Helmet Blueprint",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Greaves Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "10k Kuva",
+      "cost": 15
+     },
+     {
+      "name": "Primary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Secondary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Relic Pack",
+      "cost": 15
+     },
+     {
+      "name": "Stance Forma Blueprint",
+      "cost": 10
+     },
+     {
+      "name": "Trio Orbit Ephermera",
+      "cost": 3
+     },
+     {
+      "name": "Crania Ephemera",
+      "cost": 85
+     },
+     {
+      "name": "Counterbalance",
+      "cost": 35
+     },
+     {
+      "name": "Noggle Statue - Teshin",
+      "cost": 35
+     },
+     {
+      "name": "Gauss in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Grendel in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Protea in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Orokin Tea Set",
+      "cost": 15
+     },
+     {
+      "name": "Xaku in Action Glyph",
+      "cost": 15
+     }
+    ],
+    "incursions": {
+     "id": "spi:1698278400000",
+     "activation": "2023-10-26T00:00:00.000Z",
+     "expiry": "2023-10-26T23:59:59.000Z"
+    }
+   },
+   "duviriCycle": {
+    "id": "duviriCyclefear1698314452923",
+    "activation": "2023-10-26T08:00:52.923Z",
+    "expiry": "2023-10-26T10:00:52.923Z",
+    "state": "fear",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Saryn",
+       "Vauban",
+       "Nova"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "Zylok",
+       "Sibear",
+       "Dread",
+       "Despair",
+       "Hate"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "copy": "w_20231129230124",
+   "timestamp": "2023-11-29T22:59:11.000Z",
+   "steelPath": {
+    "currentReward": {
+     "name": "Rifle Riven Mod",
+     "cost": 75
+    },
+    "activation": "2023-11-27T00:00:00.000Z",
+    "expiry": "2023-12-03T23:59:59.000Z",
+    "remaining": "4d 1h 9s",
+    "rotation": [
+     {
+      "name": "Umbra Forma Blueprint",
+      "cost": 150
+     },
+     {
+      "name": "50,000 Kuva",
+      "cost": 55
+     },
+     {
+      "name": "Kitgun Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "3x Forma",
+      "cost": 75
+     },
+     {
+      "name": "Zaw Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "30,000 Endo",
+      "cost": 150
+     },
+     {
+      "name": "Rifle Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "Shotgun Riven Mod",
+      "cost": 75
+     }
+    ],
+    "evergreens": [
+     {
+      "name": "Veiled Riven Cipher",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Pauldrons Blueprint",
+      "cost": 15
+     },
+     {
+      "name": "Bishamo Cuirass Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "Bishamo Helmet Blueprint",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Greaves Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "10k Kuva",
+      "cost": 15
+     },
+     {
+      "name": "Primary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Secondary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Relic Pack",
+      "cost": 15
+     },
+     {
+      "name": "Stance Forma Blueprint",
+      "cost": 10
+     },
+     {
+      "name": "Trio Orbit Ephermera",
+      "cost": 3
+     },
+     {
+      "name": "Crania Ephemera",
+      "cost": 85
+     },
+     {
+      "name": "Counterbalance",
+      "cost": 35
+     },
+     {
+      "name": "Noggle Statue - Teshin",
+      "cost": 35
+     },
+     {
+      "name": "Gauss in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Grendel in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Protea in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Orokin Tea Set",
+      "cost": 15
+     },
+     {
+      "name": "Xaku in Action Glyph",
+      "cost": 15
+     }
+    ],
+    "incursions": {
+     "id": "spi:1701216000000",
+     "activation": "2023-11-29T00:00:00.000Z",
+     "expiry": "2023-11-29T23:59:59.000Z"
+    }
+   },
+   "duviriCycle": {
+    "id": "duviriCyclefear1701302400000",
+    "activation": "2023-11-29T22:00:00.000Z",
+    "expiry": "2023-11-30T00:00:00.000Z",
+    "state": "fear",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Nidus",
+       "Octavia",
+       "Harrow"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "Torid",
+       "DualToxocyst",
+       "DualIchor",
+       "Miter",
+       "Atomos"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "copy": "w_20241118052913",
+   "timestamp": "2024-11-18T05:26:52.000Z",
+   "steelPath": {
+    "currentReward": {
+     "name": "50,000 Kuva",
+     "cost": 55
+    },
+    "activation": "2024-11-18T00:00:00.000Z",
+    "expiry": "2024-11-24T23:59:59.000Z",
+    "remaining": "6d 18h 32m 8s",
+    "rotation": [
+     {
+      "name": "Umbra Forma Blueprint",
+      "cost": 150
+     },
+     {
+      "name": "50,000 Kuva",
+      "cost": 55
+     },
+     {
+      "name": "Kitgun Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "3x Forma",
+      "cost": 75
+     },
+     {
+      "name": "Zaw Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "30,000 Endo",
+      "cost": 150
+     },
+     {
+      "name": "Rifle Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "Shotgun Riven Mod",
+      "cost": 75
+     }
+    ],
+    "evergreens": [
+     {
+      "name": "Veiled Riven Cipher",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Pauldrons Blueprint",
+      "cost": 15
+     },
+     {
+      "name": "Bishamo Cuirass Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "Bishamo Helmet Blueprint",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Greaves Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "10k Kuva",
+      "cost": 15
+     },
+     {
+      "name": "Primary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Secondary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Relic Pack",
+      "cost": 15
+     },
+     {
+      "name": "Stance Forma Blueprint",
+      "cost": 10
+     },
+     {
+      "name": "Trio Orbit Ephermera",
+      "cost": 3
+     },
+     {
+      "name": "Crania Ephemera",
+      "cost": 85
+     },
+     {
+      "name": "Counterbalance",
+      "cost": 35
+     },
+     {
+      "name": "Noggle Statue - Teshin",
+      "cost": 35
+     },
+     {
+      "name": "Gauss in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Grendel in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Protea in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Orokin Tea Set",
+      "cost": 15
+     },
+     {
+      "name": "Xaku in Action Glyph",
+      "cost": 15
+     }
+    ],
+    "incursions": {
+     "id": "spi:1731888000000",
+     "activation": "2024-11-18T00:00:00.000Z",
+     "expiry": "2024-11-18T23:59:59.000Z"
+    }
+   },
+   "duviriCycle": {
+    "id": "duviriCyclejoy1731909600000",
+    "activation": "2024-11-18T04:00:00.000Z",
+    "expiry": "2024-11-18T06:00:00.000Z",
+    "state": "joy",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Nekros",
+       "Valkyr",
+       "Oberon"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "AckAndBrunt",
+       "Soma",
+       "Vasto",
+       "NamiSolo",
+       "Burston"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "copy": "w_20250316013617",
+   "timestamp": "2025-03-16T01:35:12.000Z",
+   "steelPath": {
+    "currentReward": {
+     "name": "50,000 Kuva",
+     "cost": 55
+    },
+    "activation": "2025-03-10T00:00:00.000Z",
+    "expiry": "2025-03-16T23:59:59.000Z",
+    "remaining": "22h 24m 8s",
+    "rotation": [
+     {
+      "name": "Umbra Forma Blueprint",
+      "cost": 150
+     },
+     {
+      "name": "50,000 Kuva",
+      "cost": 55
+     },
+     {
+      "name": "Kitgun Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "3x Forma",
+      "cost": 75
+     },
+     {
+      "name": "Zaw Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "30,000 Endo",
+      "cost": 150
+     },
+     {
+      "name": "Rifle Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "Shotgun Riven Mod",
+      "cost": 75
+     }
+    ],
+    "evergreens": [
+     {
+      "name": "Veiled Riven Cipher",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Pauldrons Blueprint",
+      "cost": 15
+     },
+     {
+      "name": "Bishamo Cuirass Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "Bishamo Helmet Blueprint",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Greaves Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "10k Kuva",
+      "cost": 15
+     },
+     {
+      "name": "Primary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Secondary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Relic Pack",
+      "cost": 15
+     },
+     {
+      "name": "Stance Forma Blueprint",
+      "cost": 10
+     },
+     {
+      "name": "Trio Orbit Ephermera",
+      "cost": 3
+     },
+     {
+      "name": "Crania Ephemera",
+      "cost": 85
+     },
+     {
+      "name": "Counterbalance",
+      "cost": 35
+     },
+     {
+      "name": "Noggle Statue - Teshin",
+      "cost": 35
+     },
+     {
+      "name": "Gauss in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Grendel in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Protea in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Orokin Tea Set",
+      "cost": 15
+     },
+     {
+      "name": "Xaku in Action Glyph",
+      "cost": 15
+     }
+    ],
+    "incursions": {
+     "id": "spi:1742083200000",
+     "activation": "2025-03-16T00:00:00.000Z",
+     "expiry": "2025-03-16T23:59:59.000Z"
+    }
+   },
+   "duviriCycle": {
+    "id": "duviriCyclefear1742090400000",
+    "activation": "2025-03-16T00:00:00.000Z",
+    "expiry": "2025-03-16T02:00:00.000Z",
+    "state": "fear",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Gara",
+       "Khora",
+       "Revenant"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "AckAndBrunt",
+       "Soma",
+       "Vasto",
+       "NamiSolo",
+       "Burston"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "copy": "w_20250424032655",
+   "timestamp": "2025-04-24T03:21:15.000Z",
+   "steelPath": {
+    "currentReward": {
+     "name": "Shotgun Riven Mod",
+     "cost": 75
+    },
+    "activation": "2025-04-21T00:00:00.000Z",
+    "expiry": "2025-04-27T23:59:59.000Z",
+    "remaining": "3d 20h 33m 58s",
+    "rotation": [
+     {
+      "name": "Umbra Forma Blueprint",
+      "cost": 150
+     },
+     {
+      "name": "50,000 Kuva",
+      "cost": 55
+     },
+     {
+      "name": "Kitgun Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "3x Forma",
+      "cost": 75
+     },
+     {
+      "name": "Zaw Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "30,000 Endo",
+      "cost": 150
+     },
+     {
+      "name": "Rifle Riven Mod",
+      "cost": 75
+     },
+     {
+      "name": "Shotgun Riven Mod",
+      "cost": 75
+     }
+    ],
+    "evergreens": [
+     {
+      "name": "Veiled Riven Cipher",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Pauldrons Blueprint",
+      "cost": 15
+     },
+     {
+      "name": "Bishamo Cuirass Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "Bishamo Helmet Blueprint",
+      "cost": 20
+     },
+     {
+      "name": "Bishamo Greaves Blueprint",
+      "cost": 25
+     },
+     {
+      "name": "10k Kuva",
+      "cost": 15
+     },
+     {
+      "name": "Primary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Secondary Arcane Adapter",
+      "cost": 15
+     },
+     {
+      "name": "Relic Pack",
+      "cost": 15
+     },
+     {
+      "name": "Stance Forma Blueprint",
+      "cost": 10
+     },
+     {
+      "name": "Trio Orbit Ephermera",
+      "cost": 3
+     },
+     {
+      "name": "Crania Ephemera",
+      "cost": 85
+     },
+     {
+      "name": "Counterbalance",
+      "cost": 35
+     },
+     {
+      "name": "Noggle Statue - Teshin",
+      "cost": 35
+     },
+     {
+      "name": "Gauss in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Grendel in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Protea in Action Glyph",
+      "cost": 15
+     },
+     {
+      "name": "Orokin Tea Set",
+      "cost": 15
+     },
+     {
+      "name": "Xaku in Action Glyph",
+      "cost": 15
+     }
+    ],
+    "incursions": {
+     "id": "spi:1745452800000",
+     "activation": "2025-04-24T00:00:00.000Z",
+     "expiry": "2025-04-24T23:59:59.000Z"
+    }
+   },
+   "duviriCycle": {
+    "id": "duviriCyclesorrow1745467200000",
+    "activation": "2025-04-24T02:00:00.000Z",
+    "expiry": "2025-04-24T04:00:00.000Z",
+    "state": "sorrow",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Nekros",
+       "Valkyr",
+       "Oberon"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "Lex",
+       "Magistar",
+       "Boltor",
+       "Bronco",
+       "CeramicDagger"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -12,6 +12,9 @@
 # in the git-ignored .env.deploy. There is no default. AMIR_DEPLOY_DIR is the server folder it
 # syncs into: from the environment, else the line AMIR_DEPLOY_DIR=<path> in the git-ignored
 # scripts/.deploy.env. There is no default either; no server path is written in the repo.
+# AMIR_MIN_FREE_GB (the environment, else the same file, else 11) is how many GB (10^9 bytes) the
+# server's disk must have free before anything is copied. After a deploy, Amir's own untagged images
+# beyond the newest three and the build cache over 1 GB are removed; no tagged image ever is.
 # The image is built on the server, where it runs. The server's .env (the bot token) is never
 # copied, overwritten or deleted, and neither is anything under data/.
 set -euo pipefail
@@ -23,6 +26,10 @@ fi
 if [[ -z "${AMIR_DEPLOY_DIR:-}" && -f "$ROOT/scripts/.deploy.env" ]]; then
     AMIR_DEPLOY_DIR="$(sed -n 's/^AMIR_DEPLOY_DIR=//p' "$ROOT/scripts/.deploy.env" | tail -n 1)"
 fi
+if [[ -z "${AMIR_MIN_FREE_GB:-}" && -f "$ROOT/scripts/.deploy.env" ]]; then
+    AMIR_MIN_FREE_GB="$(sed -n 's/^AMIR_MIN_FREE_GB=//p' "$ROOT/scripts/.deploy.env" | tail -n 1)"
+fi
+MIN_FREE_GB="${AMIR_MIN_FREE_GB:-11}"
 DEPLOY_DIR="${AMIR_DEPLOY_DIR:-}"
 CONFIG="$ROOT/config/amir.toml"
 PYTHON="$ROOT/.venv/bin/python"
@@ -39,6 +46,8 @@ AMIR_DEPLOY_DIR=<path> in scripts/.deploy.env (git-ignored). Nothing was deploye
 # characters only, and not the server's root.
 [[ "$DEPLOY_DIR" =~ ^[A-Za-z0-9_.~/-]+$ && "$DEPLOY_DIR" != "/" ]] || die "AMIR_DEPLOY_DIR must \
 be a plain path (letters, digits, _ . ~ / -), not /. Nothing was deployed."
+[[ "$MIN_FREE_GB" =~ ^[0-9]{1,4}$ ]] || die "AMIR_MIN_FREE_GB must be a whole number of GB. \
+Nothing was deployed."
 
 # Rebuild, keep the image that was running as amir-beckett:previous (for a rollback) only when
 # the build produced a different image, so a rebuild that changes nothing never overwrites the
@@ -52,6 +61,20 @@ be a plain path (letters, digits, _ . ~ / -), not /. Nothing was deployed."
 # --force-recreate compose would keep that container.
 REMOTE_COMMAND="cd $DEPLOY_DIR && "'had_old=0 && if docker image inspect amir-beckett:latest >/dev/null 2>&1; then docker image tag amir-beckett:latest amir-beckett:outgoing && had_old=1; fi && docker compose build && if [ "$had_old" = 1 ]; then if [ "$(docker image inspect -f "{{.Id}}" amir-beckett:outgoing)" != "$(docker image inspect -f "{{.Id}}" amir-beckett:latest)" ]; then docker image tag amir-beckett:outgoing amir-beckett:previous; fi && docker image rm amir-beckett:outgoing >/dev/null; fi && docker compose up -d --force-recreate'
 
+# The free bytes of the disk the server folder is on (the home's, before a first deploy).
+SPACE_COMMAND="cd $DEPLOY_DIR 2>/dev/null; df -B1 --output=avail . | tail -n 1"
+# Amir's own untagged images, newest first as docker lists them: all but the first three go, by id.
+# The project label keeps this off every other image; a tagged one is never untagged, so never here.
+CLEANUP_COMMAND='images="$(docker image ls -q --no-trunc --filter dangling=true --filter label=com.docker.compose.project=amir-beckett | awk "!seen[\$0]++" | tail -n +4)" && { [ -z "$images" ] || docker image rm $images; } && docker builder prune -f --max-used-space 1gb'
+
+# The free bytes as a number, or a failure.
+free_bytes() {
+    local said
+    said="$(ssh "$DEPLOY_SERVER" "$SPACE_COMMAND" | tr -d '[:space:]')" || return 1
+    [[ "$said" =~ ^[0-9]{1,18}$ ]] || return 1
+    echo "$said"
+}
+as_gb() { printf '%d.%d' "$(($1 / 1000000000))" "$(($1 % 1000000000 / 100000000))"; }
 
 dry_run=0
 allow_publishing=0
@@ -60,7 +83,7 @@ for arg in "$@"; do
         --dry-run) dry_run=1 ;;
         --allow-publishing) allow_publishing=1 ;;
         -h | --help)
-            sed -n '2,16p' "$0"
+            sed -n '2,19p' "$0"
             exit 0
             ;;
         *)
@@ -113,6 +136,7 @@ rsync_args=(
     --archive --compress --delete --chmod=Do+rx,Fo+r
     --include=/.env.example
     '--exclude=.env*'
+    --exclude=/scripts/.deploy.env
     --exclude=/.git
     --exclude=/.venv
     --exclude=/data
@@ -121,10 +145,20 @@ rsync_args=(
     --exclude=__pycache__
     --exclude=/.pytest_cache
     --exclude=/.ruff_cache
+    --exclude=/.mypy_cache
+    --exclude=/.worktrees
     --exclude=/.coverage
 )
 if [[ $dry_run -eq 1 ]]; then
     rsync_args+=(--dry-run --itemize-changes)
+else
+    # A build that fills the disk would break more than Amir, so it is asked before anything else.
+    before="$(free_bytes)" || die "the server's free disk space cannot be read. Nothing was deployed."
+    if ((before < MIN_FREE_GB * 1000000000)); then
+        die "the server has $(as_gb "$before") GB free, under the $MIN_FREE_GB GB a deploy needs \
+(AMIR_MIN_FREE_GB). Nothing was deployed."
+    fi
+    echo "deploy: $(as_gb "$before") GB free before (a deploy needs $MIN_FREE_GB)"
 fi
 
 echo "deploy: syncing $ROOT/ to $DEPLOY_SERVER:$DEPLOY_DIR/"
@@ -136,4 +170,12 @@ if [[ $dry_run -eq 1 ]]; then
 fi
 echo "deploy: building and starting on $DEPLOY_SERVER"
 ssh "$DEPLOY_SERVER" "$REMOTE_COMMAND"
+# Amir runs by now, so a cleanup that fails is said and nothing more.
+ssh "$DEPLOY_SERVER" "$CLEANUP_COMMAND" ||
+    echo "deploy: the cleanup failed; Amir is deployed all the same." >&2
+if after="$(free_bytes)"; then
+    echo "deploy: $(as_gb "$after") GB free after"
+else
+    echo "deploy: the free disk space after the deploy cannot be read." >&2
+fi
 echo "deploy: done. Logs: ssh $DEPLOY_SERVER 'cd $DEPLOY_DIR && docker compose logs --tail=50'"

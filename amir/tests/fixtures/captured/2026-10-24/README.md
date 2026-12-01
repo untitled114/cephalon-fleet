@@ -1,7 +1,8 @@
 # Captured source responses
 
 Real responses captured on 2026-10-24 21:21 EDT, while Baro Ki'Teer was present (he left 2026-10-25 13:00 UTC).
-Never hand-edit these. Derive edge-case fixtures (malformed, truncated, missing fields) from copies.
+The public copy of `steam_getnewsforapp_announcements.json` leaves out each item's `tags`. Never
+hand-edit these. Derive edge-case fixtures (malformed, truncated, missing fields) from copies.
 
 | File | Source URL | HTTP |
 |---|---|---|

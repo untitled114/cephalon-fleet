@@ -1,0 +1,38 @@
+{
+ "Alerts": [
+  {
+   "_id": {
+    "$oid": "69498623a7342ab1500cc99b"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1768417200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1771441200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode103",
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/Recipes/WarframeRecipes/DagathBlueprint"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerAsteroidExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerExterminateBlades",
+    "minEnemyLevel": 25,
+    "maxEnemyLevel": 35,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  }
+ ]
+}

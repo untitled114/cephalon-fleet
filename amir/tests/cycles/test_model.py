@@ -16,7 +16,7 @@ def at(hour: int, minute: int, second: int = 0) -> datetime:
 
 @pytest.fixture
 def snaps(captured):
-    return parse_cycles(captured(CAPTURE))
+    return parse_cycles(captured(CAPTURE), CyclesSettings().worlds)[0]
 
 
 def test_world_names_and_next_state():
@@ -24,6 +24,7 @@ def test_world_names_and_next_state():
         "cetus": "Plains of Eidolon",
         "vallis": "Orb Vallis",
         "cambion": "Cambion Drift",
+        "duviri": "Duviri",
     }
     assert NEXT_STATE == {
         "day": "night",
@@ -32,6 +33,11 @@ def test_world_names_and_next_state():
         "cold": "warm",
         "fass": "vome",
         "vome": "fass",
+        "joy": "anger",
+        "anger": "envy",
+        "envy": "sorrow",
+        "sorrow": "fear",
+        "fear": "joy",
     }
 
 

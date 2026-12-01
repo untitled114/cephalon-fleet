@@ -1,0 +1,169 @@
+{
+ "records": [
+  {
+   "mood": "joy",
+   "source": "recording of 2026-11-30, 12:16 ET",
+   "ts": "2026-11-30T17:13:57.000Z",
+   "duviriCycle": {
+    "id": "duviriCyclejoy1796061600000",
+    "activation": "2026-11-30T16:00:00.000Z",
+    "expiry": "2026-11-30T18:00:00.000Z",
+    "state": "joy",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Excalibur",
+       "Trinity",
+       "Ember"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "Torid",
+       "DualToxocyst",
+       "DualIchor",
+       "Miter",
+       "Atomos"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "mood": "anger",
+   "source": "recording of 2026-11-30, 13:06 ET",
+   "ts": "2026-11-30T18:05:44.000Z",
+   "duviriCycle": {
+    "id": "duviriCycleanger1796068800000",
+    "activation": "2026-11-30T18:00:00.000Z",
+    "expiry": "2026-11-30T20:00:00.000Z",
+    "state": "anger",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Excalibur",
+       "Trinity",
+       "Ember"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "Torid",
+       "DualToxocyst",
+       "DualIchor",
+       "Miter",
+       "Atomos"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "mood": "envy",
+   "source": "recording of 2026-11-30, 16:07 ET",
+   "ts": "2026-11-30T21:05:40.000Z",
+   "duviriCycle": {
+    "id": "duviriCycleenvy1796076000000",
+    "activation": "2026-11-30T20:00:00.000Z",
+    "expiry": "2026-11-30T22:00:00.000Z",
+    "state": "envy",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Excalibur",
+       "Trinity",
+       "Ember"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "Torid",
+       "DualToxocyst",
+       "DualIchor",
+       "Miter",
+       "Atomos"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "mood": "sorrow",
+   "source": "recording of 2026-11-30, 17:07 ET",
+   "ts": "2026-11-30T22:05:57.000Z",
+   "duviriCycle": {
+    "id": "duviriCyclesorrow1796083200000",
+    "activation": "2026-11-30T22:00:00.000Z",
+    "expiry": "2026-12-01T00:00:00.000Z",
+    "state": "sorrow",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Excalibur",
+       "Trinity",
+       "Ember"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "Torid",
+       "DualToxocyst",
+       "DualIchor",
+       "Miter",
+       "Atomos"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "mood": "fear",
+   "source": "archived copy of 20231129230124",
+   "ts": "2023-11-29T22:59:11.000Z",
+   "duviriCycle": {
+    "id": "duviriCyclefear1701302400000",
+    "activation": "2023-11-29T22:00:00.000Z",
+    "expiry": "2023-11-30T00:00:00.000Z",
+    "state": "fear",
+    "choices": [
+     {
+      "category": "normal",
+      "categoryKey": "EXC_NORMAL",
+      "choices": [
+       "Nidus",
+       "Octavia",
+       "Harrow"
+      ]
+     },
+     {
+      "category": "hard",
+      "categoryKey": "EXC_HARD",
+      "choices": [
+       "Torid",
+       "DualToxocyst",
+       "DualIchor",
+       "Miter",
+       "Atomos"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

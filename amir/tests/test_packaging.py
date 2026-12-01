@@ -35,8 +35,14 @@ RUNTIME_IDS = {  # constructed Discord ids
     "voice_log_channel_id": 3004,
 }
 
+# The free bytes it answers a `df` with come from $FAKE_FREE, one line a call; a cleanup fails while
+# $FAKE_CLEANUP_FAILS is set.
 FAKE_SSH = """#!/usr/bin/env bash
 printf '%s\\n' "--- ssh" "$@" >> "$FAKE_CALLS"
+case "${!#}" in
+    *"df -B1"*) head -n 1 "$FAKE_FREE"; sed -i 1d "$FAKE_FREE" ;;
+    *"docker builder prune"*) [[ -z "${FAKE_CLEANUP_FAILS:-}" ]] || exit 1 ;;
+esac
 """
 FAKE_RSYNC = """#!/usr/bin/env bash
 printf '%s\\n' "--- rsync" "$@" >> "$FAKE_CALLS"
@@ -68,7 +74,12 @@ case "$1 $2" in
         id="$(image_of "$3")" || exit 1
         printf '%s\\n' "$id" > "$(tag_file "$4")"
         ;;
+    "image ls")
+        cat "$FAKE_DOCKER_STATE/untagged" 2>/dev/null
+        exit 0
+        ;;
     "image rm")
+        [[ "$3" == sha256:* ]] && exit 0
         rm "$(tag_file "${!#}")" || exit 1
         ;;
     "compose build" | "compose up")
@@ -107,8 +118,9 @@ def make_repo(tmp_path: Path, publishing: str | None = "off", *, ids: bool = Tru
     if publishing is not None:
         text = EXAMPLE.read_text(encoding="utf-8")
         if publishing == "on":
-            assert text.count("enabled = false") == 1
-            text = text.replace("enabled = false", "enabled = true")
+            off = "[publishing]\nenabled = false"  # alerts and rotations have a switch too
+            assert text.count(off) == 1
+            text = text.replace(off, "[publishing]\nenabled = true")
         if ids:
             for key, value in RUNTIME_IDS.items():
                 text, count = re.subn(rf"(?m)^{key} = 0$", f"{key} = {value}", text)
@@ -125,10 +137,13 @@ def run_deploy(
     *args: str,
     server: str | None = SERVER,
     deploy_dir: str | None = DEPLOY_DIR,
+    free: tuple[str, ...] = ("11000000000", "10900000000"),
+    **extra: str,
 ) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
     """Run the repo's deploy.sh with the fakes; returns the result and the recorded calls.
     `server` is DEPLOY_SERVER and `deploy_dir` is AMIR_DEPLOY_DIR in its environment; None
-    leaves either unset."""
+    leaves either unset. `free` is what the server's df says, call by call; `extra` goes into the
+    environment."""
     if REAL_RSYNC is None:
         pytest.skip("rsync is not installed")
     fakes = tmp_path / "bin"
@@ -145,7 +160,11 @@ def run_deploy(
         "FAKE_CALLS": str(calls_file),
         "FAKE_SERVER_DIR": str(server_dir),
         "REAL_RSYNC": REAL_RSYNC,
+        "FAKE_FREE": str(tmp_path / "free"),
     }
+    (tmp_path / "free").write_text("".join(f"{line}\n" for line in free), encoding="utf-8")
+    env.pop("AMIR_MIN_FREE_GB", None)
+    env.update(extra)
     env.pop("DISCORD_TOKEN", None)
     env.pop("AMIR_CONFIG", None)
     env.pop("DEPLOY_SERVER", None)
@@ -219,7 +238,7 @@ def test_git_ignores_every_env_file_but_the_example():
 def test_example_config_publishing_off():
     text = EXAMPLE.read_text(encoding="utf-8")
     assert tomllib.loads(text)["publishing"]["enabled"] is False
-    assert re.search(r"(?m)^enabled = false\b", text)
+    assert re.search(r"(?m)^\[publishing\]\nenabled = false\b", text)
 
 
 def test_real_config_and_state_stay_out_of_git_and_the_image():
@@ -322,9 +341,9 @@ def test_deploy_syncs_the_repo_but_never_secrets_or_state(tmp_path):
     done, calls = run_deploy(tmp_path, repo)
 
     assert done.returncode == 0, done.stderr
-    assert [call[0] for call in calls] == ["rsync", "ssh"]
-    assert calls[0][-1] == REMOTE_DEST
-    ssh = calls[1]
+    assert [call[0] for call in calls] == ["ssh", "rsync", "ssh", "ssh", "ssh"]
+    assert calls[1][-1] == REMOTE_DEST
+    ssh = calls[2]
     assert ssh[1:-1] == [SERVER]
     # A config-only change keeps the image and the compose file identical, so only
     # --force-recreate makes the container see the newly synced config/amir.toml.
@@ -364,7 +383,7 @@ def run_remote_command(
     home = tmp_path / "home"
     (home / "amir-test-dir").mkdir(parents=True)
     state = tmp_path / "docker"
-    state.mkdir()
+    state.mkdir(exist_ok=True)
     for tag, image in tags.items():
         (state / tag.replace(":", "_")).write_text(image + "\n", encoding="utf-8")
     (state / "next-build").write_text(built + "\n", encoding="utf-8")
@@ -418,8 +437,8 @@ def run_remote_command(
 def test_deploy_tags_previous_only_when_the_image_changes(tmp_path, before, built, after):
     done, calls = run_deploy(tmp_path, make_repo(tmp_path))
     assert done.returncode == 0, done.stderr
-    assert [call[0] for call in calls] == ["rsync", "ssh"]
-    command = calls[-1][-1]
+    assert [call[0] for call in calls] == ["ssh", "rsync", "ssh", "ssh", "ssh"]
+    command = calls[2][-1]
 
     ran, tags, docker = run_remote_command(tmp_path, command, before, built)
 
@@ -429,6 +448,84 @@ def test_deploy_tags_previous_only_when_the_image_changes(tmp_path, before, buil
     up = [call for call in docker if call[:2] == ["compose", "up"]]
     assert len(up) == 1 and {"-d", "--force-recreate"} <= set(up[0])
     assert docker[-1] == up[0]  # the container is recreated last, after any tagging
+
+
+@pytest.mark.parametrize(
+    ("free", "setting", "deploys"),
+    [
+        ("11000000000", None, True),
+        ("10999999999", None, False),
+        ("2000000000", "2", True),
+        ("1999999999", "2", False),
+    ],
+)
+def test_deploy_needs_room_on_the_servers_disk(tmp_path, free, setting, deploys):
+    extra = {} if setting is None else {"AMIR_MIN_FREE_GB": setting}
+    done, calls = run_deploy(tmp_path, make_repo(tmp_path), free=(free, free), **extra)
+    if deploys:
+        assert done.returncode == 0, done.stderr
+        return
+    assert done.returncode != 0
+    assert "GB free" in done.stderr and "Nothing was deployed" in done.stderr
+    assert [call[0] for call in calls] == ["ssh"]  # only asked: nothing copied, built or started
+    assert list((tmp_path / "server").iterdir()) == []
+
+
+@pytest.mark.parametrize("said", ["", "Avail", "-1", "1e12", "12 GB"])
+def test_deploy_stops_when_the_free_space_cannot_be_read(tmp_path, said):
+    done, calls = run_deploy(tmp_path, make_repo(tmp_path), free=(said,))
+    assert done.returncode != 0 and "Nothing was deployed" in done.stderr
+    assert [call[0] for call in calls] == ["ssh"]
+
+
+@pytest.mark.parametrize("bad", ["", "ten", "-1", "1.5", "99999"])
+def test_a_minimum_that_is_no_whole_number_is_refused(tmp_path, bad):
+    done, calls = run_deploy(tmp_path, make_repo(tmp_path), AMIR_MIN_FREE_GB=bad)
+    if bad == "":
+        assert done.returncode == 0, done.stderr  # unset: the default
+        return
+    assert done.returncode != 0 and "AMIR_MIN_FREE_GB" in done.stderr
+    assert calls == []
+
+
+def test_the_minimum_comes_from_the_ignored_file_too(tmp_path):
+    repo = make_repo(tmp_path)
+    (repo / "scripts" / ".deploy.env").write_text("AMIR_MIN_FREE_GB=2\n", encoding="utf-8")
+    done, _ = run_deploy(tmp_path, repo, free=("2000000000", "1900000000"))
+    assert done.returncode == 0, done.stderr
+    assert "2.0 GB free before" in done.stdout and "1.9 GB free after" in done.stdout
+
+
+def test_a_cleanup_that_fails_does_not_fail_the_deploy(tmp_path):
+    done, calls = run_deploy(tmp_path, make_repo(tmp_path), FAKE_CLEANUP_FAILS="1")
+    assert done.returncode == 0, done.stderr
+    assert "cleanup failed" in done.stderr and "deploy: done" in done.stdout
+
+
+@pytest.mark.parametrize("count", [0, 1, 3, 4, 9])
+def test_the_cleanup_keeps_the_newest_three_untagged_images_of_amirs(tmp_path, count):
+    done, calls = run_deploy(tmp_path, make_repo(tmp_path))
+    assert done.returncode == 0, done.stderr
+    command = calls[3][-1]
+    tags = {"amir-beckett:latest": image_id("z"), "amir-beckett:previous": image_id("y")}
+    untagged = [image_id(f"old{n}") for n in range(count)]  # newest first, as docker lists them
+    (tmp_path / "docker").mkdir()
+    (tmp_path / "docker" / "untagged").write_text(
+        "".join(f"{one}\n" for one in untagged), encoding="utf-8"
+    )
+
+    ran, after, docker = run_remote_command(tmp_path, command, tags, image_id("z"))
+
+    assert ran.returncode == 0, ran.stderr
+    assert {t: i for t, i in after.items() if t != "untagged"} == tags  # no tag is touched
+    listed = next(call for call in docker if call[:2] == ["image", "ls"])
+    assert "dangling=true" in listed
+    assert "label=com.docker.compose.project=amir-beckett" in listed
+    removed = [one for call in docker if call[:2] == ["image", "rm"] for one in call[2:]]
+    assert removed == untagged[3:]
+    (pruned,) = [call for call in docker if call[:2] == ["builder", "prune"]]
+    assert pruned[2:] == ["-f", "--max-used-space", "1gb"]
+    assert not any(call[:1] == ["system"] or "-a" in call for call in docker)
 
 
 def test_deploy_never_glob_expands_the_env_exclude(tmp_path, monkeypatch):

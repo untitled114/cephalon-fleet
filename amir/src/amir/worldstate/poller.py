@@ -1,4 +1,5 @@
-"""World-state polling: feeds the cycle cards and Baro Ki'Teer, and caches WFCD's item names.
+"""World-state polling: feeds the cycle cards, Baro Ki'Teer, the gift alerts and the weekly
+rotations, and caches WFCD's item names.
 
 Each poll fetches the official world state and WFCD's concurrently. The cycle service is fed as
 soon as WFCD answers, whatever the official fetch is doing; Baro, who needs both, comes after.
@@ -9,10 +10,16 @@ and listed in the poll's errors, and the rest still runs. WFCD's snapshots are p
 they come. They can be over an hour old; the cycle service ignores stale ones and rolls forward
 locally.
 
+The gift alerts, then the rotations, are fed last of all: they may have to wait for Discord. They
+are fed on every poll, with None for a part that could not be read (and no texts), because what
+they posted before may be due an edit or another try. While one is switched off, its parts of the
+feeds are not read, so they are no errors either.
+
 The item-name database (about 1.8 MB, and sometimes slow) is refreshed when it is
 `items_refresh_hours` old, only after cycles and Baro are fed, so its slowness never delays them.
-While the cache has never been filled it is fetched after cycles but before Baro, on every poll
-until it succeeds: Baro's arrival card is queued once, and must not miss the real item names.
+While the cache has never been filled it is fetched after cycles but before Baro (and the alerts
+and rotations), on every poll until it succeeds: Baro's arrival card is queued once, and must not
+miss the real item names.
 A failed refresh of a filled cache keeps the cached names and is retried no sooner than
 `ITEMS_RETRY_AFTER` later. The name index is built from the cache once, and rebuilt only after a
 refresh replaces it.
@@ -22,25 +29,40 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
+from amir.alerts.service import AlertsService
 from amir.baro.names import ItemNameIndex
 from amir.baro.service import BaroService
 from amir.clock import Clock
 from amir.config.settings import WorldStateSettings
 from amir.cycles.service import CycleService
 from amir.net.http import FetchError, FetchResult
+from amir.publishing.sanitize import neutralise_mentions, truncate
+from amir.rotations.service import RotationsService
 from amir.storage.repos import ItemNameRepo
-from amir.worldstate.official import BaroVisit, WorldStateParseError, parse_void_trader
+from amir.worldstate.official import (
+    BaroVisit,
+    CircuitWeek,
+    OfficialAlert,
+    WorldStateParseError,
+    parse_alerts,
+    parse_circuit,
+    parse_void_trader,
+)
 from amir.worldstate.wfcd import (
+    AlertText,
     CycleSnapshot,
+    SteelPath,
+    parse_alert_texts,
     parse_baro_location,
     parse_cycles,
     parse_inventory_names,
     parse_item_names,
+    parse_steel_path,
 )
 
 log = logging.getLogger(__name__)
@@ -51,6 +73,9 @@ WFCD_DEADLINE = 45.0
 ITEMS_DEADLINE = 120.0
 ITEMS_RETRY_AFTER = timedelta(hours=1)
 _ERROR_TEXT_LIMIT = 200
+# Of the alerts that could not be read, how many are listed, and how much of each.
+_SKIPPED_LISTED = 3
+_SKIPPED_TEXT_LIMIT = 120
 
 ItemsDue = Literal["first_fill", "refresh"]
 
@@ -72,11 +97,25 @@ class PollSummary:
 
 
 @dataclass
+class _Official:
+    """One poll's reading; `alerts` is None when there is none, () when the feed lists none."""
+
+    ok: bool = False
+    visit: BaroVisit | None = None
+    alerts: tuple[OfficialAlert, ...] | None = None
+    # False when some alerts could not be read: `alerts` is then not the whole list.
+    whole: bool = True
+    circuit: CircuitWeek | None = None
+
+
+@dataclass
 class _Wfcd:
     ok: bool = False
     cycles: dict[str, CycleSnapshot] | None = None
     location: tuple[datetime, str] | None = None
     names: dict[str, str] = field(default_factory=dict)
+    texts: dict[str, AlertText] = field(default_factory=dict)
+    steel: SteelPath | None = None
 
 
 class WorldStatePoller:
@@ -89,12 +128,16 @@ class WorldStatePoller:
         names: ItemNameRepo,
         clock: Clock,
         *,
+        alerts: AlertsService,
+        rotations: RotationsService,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._fetcher = fetcher
         self._settings = settings
         self._baro = baro
         self._cycles = cycles
+        self._alerts = alerts
+        self._rotations = rotations
         self._names = names
         self._clock = clock
         self._sleep = sleep
@@ -103,6 +146,7 @@ class WorldStatePoller:
         self._items_retry_at: datetime | None = None
         self._last_summary: PollSummary | None = None
         self._last_visit: BaroVisit | None = None
+        self._last_circuit: CircuitWeek | None = None
 
     @property
     def last_summary(self) -> PollSummary | None:
@@ -113,6 +157,11 @@ class WorldStatePoller:
     def last_visit(self) -> BaroVisit | None:
         """Baro's latest known visit, kept while later polls fail or list none."""
         return self._last_visit
+
+    @property
+    def last_circuit(self) -> CircuitWeek | None:
+        """The Circuit's latest known week, kept likewise; None while rotations are off."""
+        return self._last_circuit
 
     async def run(self) -> None:
         """Poll forever, sleeping `next_sleep_seconds()` between polls, until cancelled."""
@@ -133,26 +182,30 @@ class WorldStatePoller:
     async def poll_once(self) -> PollSummary:
         official_errors: list[str] = []
         wfcd_errors: list[str] = []
-        (official_ok, visit), parsed = await asyncio.gather(
+        official, wfcd = await asyncio.gather(
             self._official(official_errors), self._wfcd_then_cycles(wfcd_errors)
         )
-        if visit is not None:
-            self._last_visit = visit
+        if official.visit is not None:
+            self._last_visit = official.visit
+        if official.circuit is not None:
+            self._last_circuit = official.circuit
         errors = official_errors + wfcd_errors
         due = await self._items_due(errors)
         items_refreshed = False
         if due == "first_fill":
             items_refreshed = await self._refresh_items(errors)
-        if visit is not None:
-            await self._feed_baro(visit, parsed, errors)
+        if official.visit is not None:
+            await self._feed_baro(official.visit, wfcd, errors)
         if due == "refresh":
             items_refreshed = await self._refresh_items(errors)
-        summary = PollSummary(official_ok, parsed.ok, items_refreshed, errors)
+        await self._feed_alerts(official, wfcd, errors)
+        await self._feed_rotations(official, wfcd, errors)
+        summary = PollSummary(official.ok, wfcd.ok, items_refreshed, errors)
         self._last_summary = summary
         log.debug(
             "world-state poll official_ok=%s wfcd_ok=%s items_refreshed=%s errors=%d",
-            official_ok,
-            parsed.ok,
+            official.ok,
+            wfcd.ok,
             items_refreshed,
             len(errors),
         )
@@ -167,7 +220,7 @@ class WorldStatePoller:
         until = (change_at - self._clock.now()).total_seconds()
         return max(1.0, min(interval, until + self._settings.flip_refresh_delay_seconds))
 
-    async def _official(self, errors: list[str]) -> tuple[bool, BaroVisit | None]:
+    async def _official(self, errors: list[str]) -> _Official:
         body = await self._get(self._settings.official_url, OFFICIAL_DEADLINE)
         return self._read_official(body, errors)
 
@@ -191,27 +244,62 @@ class WorldStatePoller:
             return exc
         return result.body or b""
 
-    def _read_official(
-        self, body: bytes | Exception, errors: list[str]
-    ) -> tuple[bool, BaroVisit | None]:
+    def _read_official(self, body: bytes | Exception, errors: list[str]) -> _Official:
+        """Baro's part, the alerts and the Circuit are read separately, so each survives the
+        others' errors."""
+        parsed = _Official()
         if isinstance(body, Exception):
             self._failed(errors, "official", body)
-            return False, None
+            return parsed
+        parsed.ok = True
+        parsed.visit = self._part(parsed, errors, "official", lambda: parse_void_trader(body))
+        if self._alerts.enabled:
+            found = self._part(parsed, errors, "official alerts", lambda: parse_alerts(body))
+            if found is not None:
+                parsed.alerts = found.alerts
+                parsed.whole = not found.skipped
+                parsed.ok = parsed.ok and parsed.whole
+                self._list_skipped(errors, found.skipped)
+        if self._rotations.enabled:
+            now = self._clock.now()
+            parsed.circuit = self._part(
+                parsed, errors, "official circuit", lambda: parse_circuit(body, now)
+            )
+        return parsed
+
+    def _part[T](
+        self, source: _Official | _Wfcd, errors: list[str], what: str, parse: Callable[[], T]
+    ) -> T | None:
+        """One part of a source, or None, its failure listed."""
         try:
-            return True, parse_void_trader(body)
+            return parse()
         except Exception as exc:  # hostile bodies raise more than WorldStateParseError
-            self._failed(errors, "official", exc)
-            return False, None
+            source.ok = False
+            self._failed(errors, what, exc)
+            return None
+
+    def _list_skipped(self, errors: list[str], skipped: Sequence[str]) -> None:
+        """The alerts that could not be read; a reason holds feed text."""
+        for reason in skipped[:_SKIPPED_LISTED]:
+            text = truncate(neutralise_mentions(" ".join(reason.split())), _SKIPPED_TEXT_LIMIT)
+            self._failed(errors, "official alerts", WorldStateParseError(f"skipped {text}"))
+        more = len(skipped) - _SKIPPED_LISTED
+        if more > 0:
+            exc = WorldStateParseError(f"and {more} more skipped")
+            self._failed(errors, "official alerts", exc)
 
     def _read_wfcd(self, body: bytes | Exception, errors: list[str]) -> _Wfcd:
-        """Cycles and Baro's part are read separately, so either survives the other's error."""
+        """Every part is read separately, so each survives the others' errors."""
         parsed = _Wfcd()
         if isinstance(body, Exception):
             self._failed(errors, "wfcd", body)
             return parsed
         parsed.ok = True
         try:
-            parsed.cycles = parse_cycles(body)
+            parsed.cycles, cycle_errors = parse_cycles(body, self._cycles.worlds)
+            for text in cycle_errors:
+                parsed.ok = False
+                self._failed(errors, "wfcd cycles", WorldStateParseError(text))
         except Exception as exc:
             parsed.ok = False
             self._failed(errors, "wfcd cycles", exc)
@@ -222,6 +310,13 @@ class WorldStatePoller:
             parsed.ok = False
             parsed.location = None
             self._failed(errors, "wfcd baro", exc)
+        if self._alerts.enabled:
+            texts = self._part(parsed, errors, "wfcd alerts", lambda: parse_alert_texts(body))
+            parsed.texts = texts or {}
+        if self._rotations.enabled:
+            parsed.steel = self._part(
+                parsed, errors, "wfcd steel path", lambda: parse_steel_path(body)
+            )
         return parsed
 
     async def _feed_cycles(
@@ -236,11 +331,32 @@ class WorldStatePoller:
 
     async def _feed_baro(self, visit: BaroVisit, wfcd: _Wfcd, errors: list[str]) -> None:
         try:
-            if self._index is None:
-                self._index = ItemNameIndex(await self._names.all())
-            await self._baro.tick(visit, wfcd.location, wfcd.names, self._index)
+            await self._baro.tick(visit, wfcd.location, wfcd.names, await self._name_index())
         except Exception as exc:
             self._failed(errors, "baro", exc)
+
+    async def _feed_alerts(self, official: _Official, wfcd: _Wfcd, errors: list[str]) -> None:
+        if not self._alerts.enabled:
+            return
+        try:
+            await self._alerts.tick(
+                official.alerts, wfcd.texts, await self._name_index(), whole=official.whole
+            )
+        except Exception as exc:
+            self._failed(errors, "alerts", exc)
+
+    async def _feed_rotations(self, official: _Official, wfcd: _Wfcd, errors: list[str]) -> None:
+        if not self._rotations.enabled:
+            return
+        try:
+            await self._rotations.tick(official.circuit, wfcd.steel, await self._name_index())
+        except Exception as exc:
+            self._failed(errors, "rotations", exc)
+
+    async def _name_index(self) -> ItemNameIndex:
+        if self._index is None:
+            self._index = ItemNameIndex(await self._names.all())
+        return self._index
 
     async def _items_due(self, errors: list[str]) -> ItemsDue | None:
         """Whether the item names should be fetched this poll, and if so, why."""

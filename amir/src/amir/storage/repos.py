@@ -1,7 +1,7 @@
 """Repositories over the SQLite schema. Parameterized SQL only."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, cast, get_args
@@ -122,6 +122,11 @@ class OutboxRepo:
         self._db = db
         self._clock = clock or SystemClock()
 
+    @property
+    def db(self) -> Database:
+        """The database, so a caller can wrap several repos' writes in one transaction."""
+        return self._db
+
     async def enqueue(
         self, kind: str, dedup_key: str, channel: ChannelKey, payload: dict[str, Any]
     ) -> bool:
@@ -149,6 +154,19 @@ class OutboxRepo:
     async def get_by_key(self, key: str) -> OutboxRow | None:
         rows = await self._select(_SELECT_OUTBOX + " WHERE dedup_key = ?", (key,))
         return rows[0] if rows else None
+
+    async def starting_with(self, prefix: str) -> list[OutboxRow]:
+        """Every row whose dedup key starts with `prefix` (taken literally), oldest first."""
+        return await self._select(
+            _SELECT_OUTBOX + " WHERE substr(dedup_key, 1, length(?)) = ? ORDER BY id",
+            (prefix, prefix),
+        )
+
+    async def pending(self, kind: str) -> list[OutboxRow]:
+        """Every pending row of one kind, due or backing off, oldest first."""
+        return await self._select(
+            _SELECT_OUTBOX + " WHERE status = 'pending' AND kind = ? ORDER BY id", (kind,)
+        )
 
     async def counts_by_status(self) -> dict[OutboxStatus, int]:
         """How many rows are in each status: every status, zeros included, in lifecycle order."""
@@ -208,6 +226,53 @@ class OutboxRepo:
             "UPDATE outbox SET status = 'failed', last_error = ?, updated_at = ? WHERE id = ?",
             (error, self._now(), row_id),
         )
+
+    async def settle_found(self, row_id: int, message_id: int) -> bool:
+        """A failed row whose post turned out to be in the channel after all: it is sent. Its
+        time stays that of its last attempt, by when the post must have landed. False, changing
+        nothing, if the row is not failed."""
+        return await self._write(
+            "UPDATE outbox SET status = 'sent', message_id = ? WHERE id = ? AND status = 'failed'",
+            (message_id, row_id),
+        )
+
+    async def replace_payload(self, row_id: int, payload: dict[str, Any]) -> None:
+        """Keep what a post shows since it was edited, in place of what was sent."""
+        await self._write(
+            "UPDATE outbox SET payload_json = ? WHERE id = ?",
+            (json.dumps(payload, ensure_ascii=False), row_id),
+        )
+
+    async def fail_pending(self, keys: Iterable[str], error: str) -> int:
+        """Settle the still pending rows among `keys` as failed; returns how many there were."""
+        async with self._db.transaction():
+            settled = [
+                await self._write(
+                    "UPDATE outbox SET status = 'failed', last_error = ?, updated_at = ?"
+                    " WHERE dedup_key = ? AND status = 'pending'",
+                    (error, self._now(), key),
+                )
+                for key in keys
+            ]
+        return sum(settled)
+
+    async def statuses(self, kind: str) -> list[tuple[str, OutboxStatus]]:
+        """(dedup key, status) of every row of one kind, oldest first."""
+        async with self._db.conn.execute(
+            "SELECT dedup_key, status FROM outbox WHERE kind = ? ORDER BY id", (kind,)
+        ) as cur:
+            rows = await cur.fetchall()
+        return [(row["dedup_key"], row["status"]) for row in rows]
+
+    async def fail_all_pending(self, kind: str, error: str) -> int:
+        """Settle every pending row of one kind as failed; returns how many there were."""
+        async with self._db.transaction() as conn:
+            cur = await conn.execute(
+                "UPDATE outbox SET status = 'failed', last_error = ?, updated_at = ?"
+                " WHERE kind = ? AND status = 'pending'",
+                (error, self._now(), kind),
+            )
+            return cur.rowcount
 
     def _now(self) -> str:
         return to_db_time(self._clock.now())
@@ -384,6 +449,251 @@ class BaroVisitRepo:
                 " ON CONFLICT (activation) DO UPDATE SET stock_posted = 1",
                 (to_db_time(activation),),
             )
+
+
+_SELECT_ALERT_SET = (
+    "SELECT key, tag, activation, expiry, shown_json, alert_ids, first_message_id,"
+    " call_message_id, listed, call_done, ended_done, edit_due, first_over, held FROM alert_sets"
+)
+
+
+@dataclass(frozen=True)
+class StoredAlertSet:
+    """One alert set: `shown` is the text its posts show, `listed` whether the latest readable
+    poll had it, `first_message_id` and `call_message_id` its first post and its last call once
+    they are known to be sent, `edit_due` whether the first was made before the set grew,
+    `first_over` whether nothing is left to do about it after the end. `alert_ids` and `shown`'s
+    gifts go in step. A `held` set is never posted.
+
+    The JSON is decoded when it is read, so one damaged row never hides the others."""
+
+    key: str
+    tag: str | None
+    activation: datetime
+    expiry: datetime
+    shown_json: str
+    alert_ids_json: str
+    first_message_id: int | None
+    call_message_id: int | None
+    listed: bool
+    call_done: bool
+    ended_done: bool
+    edit_due: bool
+    first_over: bool
+    held: bool = False
+
+    @property
+    def shown(self) -> dict[str, Any]:
+        return json.loads(self.shown_json)
+
+    @property
+    def alert_ids(self) -> tuple[str, ...]:
+        return tuple(json.loads(self.alert_ids_json))
+
+
+def _alert_set(row: aiosqlite.Row) -> StoredAlertSet:
+    return StoredAlertSet(
+        key=row["key"],
+        tag=row["tag"],
+        activation=cast(datetime, from_db_time(row["activation"])),
+        expiry=cast(datetime, from_db_time(row["expiry"])),
+        shown_json=row["shown_json"],
+        alert_ids_json=row["alert_ids"],
+        first_message_id=row["first_message_id"],
+        call_message_id=row["call_message_id"],
+        listed=bool(row["listed"]),
+        call_done=bool(row["call_done"]),
+        ended_done=bool(row["ended_done"]),
+        edit_due=bool(row["edit_due"]),
+        first_over=bool(row["first_over"]),
+        held=bool(row["held"]),
+    )
+
+
+class AlertSetRepo:
+    """Alert sets that were posted or held, kept because an ended alert leaves the feed. Rows are
+    never deleted, so a restart never takes a set that was posted for a new one."""
+
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    @property
+    def db(self) -> Database:
+        """The database, so a caller can wrap several repos' writes in one transaction."""
+        return self._db
+
+    async def get(self, key: str) -> StoredAlertSet | None:
+        rows = await self._select(" WHERE key = ?", (key,))
+        return rows[0] if rows else None
+
+    async def open(self) -> list[StoredAlertSet]:
+        """Sets whose end has not been dealt with, oldest first."""
+        return await self._select(" WHERE ended_done = 0 ORDER BY activation, key", ())
+
+    async def sharing(self, activation: datetime, expiry: datetime) -> list[StoredAlertSet]:
+        """Sets that start at `activation` or end at `expiry`, oldest first."""
+        return await self._select(
+            " WHERE activation = ? OR expiry = ? ORDER BY activation, key",
+            (to_db_time(activation), to_db_time(expiry)),
+        )
+
+    async def add(
+        self,
+        *,
+        key: str,
+        tag: str | None,
+        activation: datetime,
+        expiry: datetime,
+        shown: Mapping[str, Any],
+        alert_ids: Iterable[str],
+        call_done: bool,
+        held: bool = False,
+        seen_at: datetime | None = None,
+    ) -> None:
+        """Store a set that is posted or, if `held`, is not: nothing is left to do about it."""
+        await self._write(
+            "INSERT INTO alert_sets (key, tag, activation, expiry, shown_json, alert_ids,"
+            " call_done, ended_done, held, seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                key,
+                tag,
+                to_db_time(activation),
+                to_db_time(expiry),
+                json.dumps(shown, ensure_ascii=False),
+                json.dumps(list(alert_ids)),
+                int(call_done),
+                int(held),
+                int(held),
+                None if seen_at is None else to_db_time(seen_at),
+            ),
+        )
+
+    async def posted_after(self, tag: str | None, when: datetime) -> list[StoredAlertSet]:
+        """The sets of a tag (None: the untagged ones) that were met after `when`, and not held."""
+        return await self._select(
+            " WHERE tag IS ? AND held = 0 AND seen_at > ? ORDER BY activation, key",
+            (tag, to_db_time(when)),
+        )
+
+    async def held_since(self, when: datetime) -> int:
+        """How many sets were held at `when` or later."""
+        return await self._count("held = 1 AND seen_at >= ?", (to_db_time(when),))
+
+    async def set_listed(self, key: str, listed: bool) -> None:
+        await self._write("UPDATE alert_sets SET listed = ? WHERE key = ?", (int(listed), key))
+
+    async def mark_call_done(self, key: str) -> None:
+        await self._write("UPDATE alert_sets SET call_done = 1 WHERE key = ?", (key,))
+
+    async def grow(self, key: str, *, shown: Mapping[str, Any], alert_ids: Iterable[str]) -> None:
+        """Store a set's new list, which its first post does not show yet."""
+        await self._write(
+            "UPDATE alert_sets SET shown_json = ?, alert_ids = ?, edit_due = 1 WHERE key = ?",
+            (json.dumps(shown, ensure_ascii=False), json.dumps(list(alert_ids)), key),
+        )
+
+    async def mark_edited(self, key: str) -> None:
+        """The first post shows the whole list, or never will."""
+        await self._write("UPDATE alert_sets SET edit_due = 0 WHERE key = ?", (key,))
+
+    async def mark_first_over(self, key: str) -> None:
+        """The first post says that the set is over, or never will."""
+        await self._write("UPDATE alert_sets SET first_over = 1 WHERE key = ?", (key,))
+
+    async def mark_ended(self, key: str) -> None:
+        """The set's end has been dealt with."""
+        await self._write("UPDATE alert_sets SET ended_done = 1 WHERE key = ?", (key,))
+
+    async def save_first_message(self, key: str, message_id: int) -> None:
+        await self._write(
+            "UPDATE alert_sets SET first_message_id = ? WHERE key = ?", (message_id, key)
+        )
+
+    async def save_call_message(self, key: str, message_id: int) -> None:
+        await self._write(
+            "UPDATE alert_sets SET call_message_id = ? WHERE key = ?", (message_id, key)
+        )
+
+    async def _count(self, where: str, params: tuple[Any, ...]) -> int:
+        async with self._db.conn.execute(
+            f"SELECT COUNT(*) FROM alert_sets WHERE {where}", params
+        ) as cur:
+            row = await cur.fetchone()
+        return int(row[0]) if row else 0
+
+    async def _select(self, where: str, params: tuple[Any, ...]) -> list[StoredAlertSet]:
+        async with self._db.conn.execute(_SELECT_ALERT_SET + where, params) as cur:
+            rows = await cur.fetchall()
+        return [_alert_set(row) for row in rows]
+
+    async def _write(self, sql: str, params: tuple[Any, ...]) -> None:
+        async with self._db.transaction() as conn:
+            await conn.execute(sql, params)
+
+
+@dataclass(frozen=True)
+class StoredRotationPost:
+    """One week's rotations post: `message_id` once it is known to be sent, `complete` once it
+    shows Teshin's part or never will. `week` is when the week began, in epoch seconds."""
+
+    week: str
+    expiry: datetime
+    message_id: int | None
+    complete: bool
+
+
+class RotationPostRepo:
+    """The weeks that were posted. Rows are never deleted, so a restart never takes a week that
+    was posted for a new one."""
+
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    @property
+    def db(self) -> Database:
+        """The database, so a caller can wrap several repos' writes in one transaction."""
+        return self._db
+
+    async def get(self, week: str) -> StoredRotationPost | None:
+        posts = await self._select(" WHERE week = ?", week)
+        return posts[0] if posts else None
+
+    async def live(self, now: datetime) -> list[StoredRotationPost]:
+        """Weeks that have not ended, oldest first."""
+        return await self._select(" WHERE expiry > ? ORDER BY expiry, week", to_db_time(now))
+
+    async def add(self, *, week: str, expiry: datetime, complete: bool) -> None:
+        await self._write(
+            "INSERT INTO rotation_posts (week, expiry, complete) VALUES (?, ?, ?)",
+            (week, to_db_time(expiry), int(complete)),
+        )
+
+    async def save_message(self, week: str, message_id: int) -> None:
+        await self._write(
+            "UPDATE rotation_posts SET message_id = ? WHERE week = ?", (message_id, week)
+        )
+
+    async def mark_complete(self, week: str) -> None:
+        await self._write("UPDATE rotation_posts SET complete = 1 WHERE week = ?", (week,))
+
+    async def _select(self, where: str, param: str) -> list[StoredRotationPost]:
+        async with self._db.conn.execute(
+            "SELECT week, expiry, message_id, complete FROM rotation_posts" + where, (param,)
+        ) as cur:
+            rows = await cur.fetchall()
+        return [
+            StoredRotationPost(
+                week=row["week"],
+                expiry=cast(datetime, from_db_time(row["expiry"])),
+                message_id=row["message_id"],
+                complete=bool(row["complete"]),
+            )
+            for row in rows
+        ]
+
+    async def _write(self, sql: str, params: tuple[Any, ...]) -> None:
+        async with self._db.transaction() as conn:
+            await conn.execute(sql, params)
 
 
 class CycleCardRepo:

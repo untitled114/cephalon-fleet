@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Mapping
+from functools import cached_property
 
 _STORE = "/StoreItems"
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
@@ -9,6 +10,11 @@ _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 def _tail(path: str) -> str:
     return path.rsplit("/", 1)[-1]
+
+
+def _joined(name: str) -> str:
+    """What is left of a name in a code such as "DualToxocyst" or "AckAndBrunt" (Ack & Brunt)."""
+    return "".join(name.split()).casefold().replace("&", "and")
 
 
 class ItemNameIndex:
@@ -41,3 +47,21 @@ class ItemNameIndex:
 
     def resolve_step(self, item_type: str, wfcd_names: Mapping[str, str]) -> int:
         return self._lookup(item_type, wfcd_names)[0]
+
+    def resolve_joined(self, code: str) -> str:
+        """The one name that reads as a run-together code, whatever the case, else the code split
+        into words. A name that is run together itself is no better than the code."""
+        tail = _tail(code)
+        words = _CAMEL.sub(" ", tail)
+        name = self._by_joined.get(_joined(tail))
+        return words if name is None or (" " in words and " " not in name) else name
+
+    @cached_property
+    def _by_joined(self) -> dict[str, str]:
+        seen: dict[str, str] = {}
+        ambiguous: set[str] = set()
+        for listed in self._db.values():
+            name = " ".join(listed.split())
+            if seen.setdefault(_joined(name), name) != name:
+                ambiguous.add(_joined(name))
+        return {joined: name for joined, name in seen.items() if joined not in ambiguous}

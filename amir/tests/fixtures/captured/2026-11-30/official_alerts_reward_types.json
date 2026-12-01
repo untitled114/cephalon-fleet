@@ -1,0 +1,1066 @@
+{
+ "Alerts": [
+  {
+   "_id": {
+    "$oid": "67b74e1924c95e69f309cf66"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740164400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740769200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode126",
+    "missionType": "MT_RESCUE",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCatalyst",
+       "ItemCount": 1
+      },
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/OrokinReactor",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusGasCityRescue",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusGasRemasterSquad",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/GamemodeExtraEnemySpecs/RescueGasCity",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "64669f898908e9e02705f429"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1684519200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1684778400000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode27",
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriFractalItem",
+       "ItemCount": 30
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerForestExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/ForestGrineerExterminate",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 120
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6543f40fa0ae5796cf06c709"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1699034400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1700247600000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode43",
+    "missionType": "MT_TERRITORY",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/Forma",
+       "ItemCount": 3
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusOutpostInterception",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusSquadDefenseB",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 2
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6543f47b76f923206c0bda1a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1699034400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1700247600000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode164",
+    "missionType": "MT_DEFENSE",
+    "faction": "FC_INFESTATION",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/FormaUmbra",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Infestation/InfestedCorpusShipDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedDefenseB",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 10
+   },
+   "Tag": "LotusGift"
+  },
+  {
+   "_id": {
+    "$oid": "67586b94b8ad1c2cd5dfa77e"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1734051600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1734670740000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode100",
+    "missionType": "MT_SURVIVAL",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/NyxSystemsBlueprint",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusGasCitySurvival",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusGasSurvival",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 10
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67586b94b8ad1c2cd5dfa780"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1734051600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1734670740000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode404",
+    "missionType": "MT_SABOTAGE",
+    "faction": "FC_OROKIN",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/NyxHelmetBlueprint",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Orokin/OrokinTowerSabotageForest",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/OrokinSquadOne",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/OrokinSabotageGrineerForest",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "vipAgent": "/Lotus/Types/Enemies/Grineer/Vip/JetpackSisters/JetpackSisters",
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "677d4434074e34d5b9069c71"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1736967600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1739646000000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode11",
+    "missionType": "MT_MOBILE_DEFENSE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/Seasonal/AvatarImageCNY2025SnakeGlyphA"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerSettlementMobileDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/DesertGrineerSquadOne",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15
+   }
+  },
+  {
+   "_id": {
+    "$oid": "677d45a494ad716c90006b9a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1737734400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1737993600000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode118",
+    "missionType": "MT_ARTIFACT",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 30000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Pistol/DualStat/CorruptedCritDamagePistol"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipDisruption",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSurvivalA",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/SpecialMissionSpecs/DisruptionCorpusShip",
+    "customAdvancedSpawners": [
+     "/Lotus/Types/Enemies/AdvancedSpawners/ErrantSpecterInvasion"
+    ],
+    "minEnemyLevel": 30,
+    "maxEnemyLevel": 35
+   }
+  },
+  {
+   "_id": {
+    "$oid": "679bbc3f677ab1eecc04bc22"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1738353600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1738440000000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode139",
+    "missionType": "MT_CAPTURE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerShipyardsCapture",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerShipyardsA",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/GamemodeExtraEnemySpecs/GrineerCaptureTargets",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67a28016781e6253d8229088"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1739057400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1739062800000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_EXCAVATE",
+    "faction": "FC_CORPUS",
+    "location": "SolNode211",
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusIcePlanetExcavation",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusExcavationA",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 224440,
+    "missionReward": {
+     "credits": 8900,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/JadeShadows/Resources/AscensionEventResourceItem",
+       "ItemCount": 10
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/JadeShadows/EventAlertTitle",
+    "questReq": "/Lotus/Types/Keys/JadeShadows/JadeShadowQuestKeyChain",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "JadeShadows",
+   "Icon": "/Lotus/Interface/Icons/WorldStatePanel/JadeShadowsEventBadge.png"
+  },
+  {
+   "_id": {
+    "$oid": "6ad0d7390dfe89c5d8229556"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1793374200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1793379600000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_HIVE",
+    "faction": "FC_INFESTATION",
+    "location": "SolNode173",
+    "levelOverride": "/Lotus/Levels/Proc/Infestation/InfestedCorpusShipSabotage",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedSquadA",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 194880,
+    "missionReward": {
+     "credits": 17000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/Events/RoadToTauEvent/RoadToTauEventResource",
+       "ItemCount": 50
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/TauPrologue/EventAlertTitle",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "RoadToTauEvent",
+   "Icon": "/Lotus/Interface/Icons/StoreIcons/Resources/Events/Moonflesh.png"
+  },
+  {
+   "_id": {
+    "$oid": "67586b94b8ad1c2cd5dfa77d"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1734051600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1734670740000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode103",
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/NyxBlueprint",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerAsteroidExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerExterminateBlades",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 175
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67586b94b8ad1c2cd5dfa77f"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1734051600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1734670740000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode172",
+    "missionType": "MT_TERRITORY",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/NyxChassisBlueprint",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipInterception",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSquadDefenseB",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 2
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "677d452e2f324ee7b90f8ccf"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1736524800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1736784000000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode61",
+    "missionType": "MT_SABOTAGE",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 30000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Pistol/DualStat/CorruptedFireRateDamagePistol"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipCoreSabotage",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSquadA",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/GamemodeExtraEnemySpecs/CorpusSabotageTiersA",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15
+   }
+  },
+  {
+   "_id": {
+    "$oid": "677d45811daeae9de40e8c0f"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1737129600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1737388800000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SettlementNode11",
+    "missionType": "MT_DEFENSE",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 30000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Pistol/DualStat/CorruptedCritChanceFireRatePistol"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSquadDefenseB",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 25,
+    "maxWaveNum": 10
+   }
+  },
+  {
+   "_id": {
+    "$oid": "679bbbfc637b32e4e507da6a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1738353600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1738440000000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode177",
+    "missionType": "MT_ARTIFACT",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Randomized/RawRifleRandomMod"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerGalleonDisruption",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerSurvivalA",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/SpecialMissionSpecs/DisruptionGrineer",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 8
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "677d4700682d173abb0e19fe"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1738339200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1738598400000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode4",
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 30000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Pistol/DualStat/CorruptedDamageRecoilPistol"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipExterminateMixed",
+    "minEnemyLevel": 40,
+    "maxEnemyLevel": 45
+   }
+  },
+  {
+   "_id": {
+    "$oid": "67a28016781e6253d822908a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1739059200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1739064600000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_INTEL",
+    "faction": "FC_INFESTATION",
+    "location": "SolNode187",
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerAsteroidIntel",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedSquadA",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 51567,
+    "maxWaveNum": 2,
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedIntelSquadB",
+    "missionReward": {
+     "credits": 13700,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/JadeShadows/Resources/AscensionEventResourceItem",
+       "ItemCount": 10
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/JadeShadows/EventAlertTitle",
+    "questReq": "/Lotus/Types/Keys/JadeShadows/JadeShadowQuestKeyChain",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "JadeShadows",
+   "Icon": "/Lotus/Interface/Icons/WorldStatePanel/JadeShadowsEventBadge.png"
+  },
+  {
+   "_id": {
+    "$oid": "67a28016781e6253d8229148"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1739230200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1739235600000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_RETRIEVAL",
+    "faction": "FC_CORPUS",
+    "location": "SolNode211",
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusIcePlanetHijack",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusSquadB",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 85683,
+    "missionReward": {
+     "credits": 9800,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/JadeShadows/Resources/AscensionEventResourceItem",
+       "ItemCount": 10
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/JadeShadows/EventAlertTitle",
+    "questReq": "/Lotus/Types/Keys/JadeShadows/JadeShadowQuestKeyChain",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "JadeShadows",
+   "Icon": "/Lotus/Interface/Icons/WorldStatePanel/JadeShadowsEventBadge.png"
+  },
+  {
+   "_id": {
+    "$oid": "67a28019781e6253d822950a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740096000000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740101400000"
+    }
+   },
+   "MissionInfo": {
+    "missionType": "MT_EVACUATION",
+    "faction": "FC_GRINEER",
+    "location": "SolNode185",
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerGalleonColonistRescue",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedColonistRescueA",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/SpecialMissionSpecs/ColonistRescueAgentsA",
+    "minEnemyLevel": 50,
+    "maxEnemyLevel": 50,
+    "difficulty": 1,
+    "seed": 18164,
+    "missionReward": {
+     "credits": 12200,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Gameplay/JadeShadows/Resources/AscensionEventResourceItem",
+       "ItemCount": 10
+      }
+     ]
+    },
+    "descText": "/Lotus/Language/JadeShadows/EventAlertTitle",
+    "questReq": "/Lotus/Types/Keys/JadeShadows/JadeShadowQuestKeyChain",
+    "leadersAlwaysAllowed": true
+   },
+   "Tag": "JadeShadows",
+   "Icon": "/Lotus/Interface/Icons/WorldStatePanel/JadeShadowsEventBadge.png"
+  },
+  {
+   "_id": {
+    "$oid": "67b74de28b523c33d4031a66"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740164400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740769200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode11",
+    "missionType": "MT_MOBILE_DEFENSE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/SyndicateDogTags/UniversalSyndicateDogTag",
+       "ItemCount": 5
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerSettlementMobileDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/DesertGrineerSquadOne",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67c0a351da3d78673509561a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740772800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740859200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode205",
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/Recipes/Components/OrokinReactorBlueprint"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusIcePlanetExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusExterminateSimple",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 185
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67c0a3c02d3efd568f05ccc7"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1740772800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1740859200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode39",
+    "missionType": "MT_EXCAVATE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/Recipes/Components/OrokinCatalystBlueprint"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerForestExcavation",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/ForestGrineerExcavationA",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 5
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67e5e854916752de080ae91e"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1743188400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1743274800000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode23",
+    "missionType": "MT_TERRITORY",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Randomized/RawMeleeRandomMod"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipInterception",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSquadDefenseB",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 2
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "689df9f00000000000000000"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1755183600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1755529200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode709",
+    "missionType": "MT_MOBILE_DEFENSE",
+    "faction": "FC_INFESTATION",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 50000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/WaterFightBucks",
+       "ItemCount": 175
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Orokin/OrokinTowerDerelictMobileDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedExterminateMixed",
+    "minEnemyLevel": 25,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/WaterFightAlertMissionDesc"
+   },
+   "Tag": "WaterFight"
+  },
+  {
+   "_id": {
+    "$oid": "68dc23c42e9d3acfa708ff3b"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1759327200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1761933600000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode123",
+    "missionType": "MT_SURVIVAL",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/Items/ShipDecos/Plushies/Plushy2021QTCC"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipSurvivalRaid",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSurvivalA",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 5
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "68dc2466e298b4f04206687a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1759327200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1761933600000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode149",
+    "missionType": "MT_DEFENSE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/Items/ShipDecos/Plushies/Plushy2022QTCC"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerShipyardsDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerShipyardsDefenseA",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 3
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "68dc26865e7cb56b820b4252"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1759327200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1761933600000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode39",
+    "missionType": "MT_EXCAVATE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/Items/ShipDecos/Plushies/PlushyVirminkQTCC"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerForestExcavation",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/ForestGrineerExcavationA",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 5
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "69498623a7342ab1500cc99b"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1768417200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1771441200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode103",
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/Recipes/WarframeRecipes/DagathBlueprint"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerAsteroidExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerExterminateBlades",
+    "minEnemyLevel": 25,
+    "maxEnemyLevel": 35,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  }
+ ]
+}

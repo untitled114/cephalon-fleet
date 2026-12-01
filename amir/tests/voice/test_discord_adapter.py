@@ -1264,3 +1264,8 @@ async def test_a_resume_does_not_wait(monkeypatch: pytest.MonkeyPatch):
 
     await state._connect_websocket(True)
     assert steps == ["identify"]
+
+
+def test_voice_waits_up_to_eight_seconds() -> None:
+    default = inspect.signature(DiscordPlayer.__init__).parameters["hear_wait"].default
+    assert default == 8.0

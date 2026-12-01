@@ -17,6 +17,11 @@ STATE_COLORS = {
     "cold": 0x5DA9E9,
     "fass": 0xB5653A,
     "vome": 0x4A6FA5,
+    "joy": 0xF2C94C,
+    "anger": 0xC0392B,
+    "envy": 0x5E9E4E,
+    "sorrow": 0x5B6C8F,
+    "fear": 0x6D4C8C,
 }
 
 

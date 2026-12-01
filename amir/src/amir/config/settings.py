@@ -1,13 +1,29 @@
 """Validated settings: TOML file for configuration, environment for the token."""
 
+import re
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+
+from amir.cycles.model import NEXT_STATE, WORLD_STATES
 
 _STRICT = ConfigDict(extra="forbid", frozen=True)
+_DAY_MINUTES = 24 * 60
+_WEEK_MINUTES = 7 * 24 * 60
+_YEAR_HOURS = 365 * 24  # no hours field is worth more than a year
+_WEEK_HOURS = 7 * 24
 
 _RUNTIME_ID_FIELDS = (
     "guild_id",
@@ -37,6 +53,7 @@ class DiscordSettings(_Model):
     cycles_channel_id: int = Field(0, ge=0)
     voice_log_channel_id: int = Field(0, ge=0)
     notification_role_id: int = Field(0, ge=0)
+    rotations_channel_id: int = Field(0, ge=0)
 
 
 class PublishingSettings(_Model):
@@ -80,6 +97,7 @@ class NewsSettings(_Model):
         "bundle",
         "merch",
         "plush",
+        "alienware",
     ]
     role_ping_categories: list[str] = []
     sources: list[NewsSourceSettings] = []
@@ -117,6 +135,11 @@ class CyclesSettings(_Model):
         "cold": 1200,
         "fass": 6000,
         "vome": 3000,
+        "joy": 7200,
+        "anger": 7200,
+        "envy": 7200,
+        "sorrow": 7200,
+        "fear": 7200,
     }
 
     @field_validator("durations")
@@ -127,10 +150,115 @@ class CyclesSettings(_Model):
             raise ValueError(f"durations must be positive seconds: {', '.join(bad)}")
         return value
 
+    @model_validator(mode="after")
+    def _chain_is_whole(self) -> Self:
+        """Every world is one the code knows, and every state a configured world can reach has a
+        length: a partial list must refuse to start, not fail on the first roll."""
+        unknown = sorted(set(self.worlds) - WORLD_STATES.keys())
+        if unknown:
+            raise ValueError(f"cycles.worlds: unknown world(s): {', '.join(unknown)}")
+        missing: list[str] = []
+        for world in self.worlds:
+            for start in WORLD_STATES[world]:
+                for state in self._reach(start):
+                    if state not in self.durations and state not in missing:
+                        missing.append(state)
+        if missing:
+            raise ValueError(f"cycles.durations: no length for state(s): {', '.join(missing)}")
+        return self
+
+    @staticmethod
+    def _reach(start: str) -> list[str]:
+        """The states from `start` round the chain, each once."""
+        seen = [start]
+        while NEXT_STATE[seen[-1]] not in seen:
+            seen.append(NEXT_STATE[seen[-1]])
+        return seen
+
 
 class BaroSettings(_Model):
     warn_before_arrival_hours: int = Field(72, ge=0)
     warn_before_departure_hours: int = Field(10, ge=0)
+
+
+class AlertsSettings(_Model):
+    enabled: bool = False
+    # Never blank: only include_untagged lets untagged alerts in.
+    tags: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]] = [
+        "LotusGift"
+    ]
+    # The tags of known events: never posted, unless they are in `tags` as well.
+    event_tags: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]] = [
+        "JadeShadows",
+        "RoadToTauEvent",
+        "WaterFight",
+    ]
+    # A tag in neither list, and no tag: posted if it runs this long, and only so many sets of one
+    # such tag, or of none, in any seven days.
+    unknown_min_run_hours: int = Field(12, ge=1, le=366 * 24)
+    unknown_weekly_sets: int = Field(5, ge=1)
+    include_untagged: bool = True
+    last_call_hours: int = Field(24, ge=0, le=_YEAR_HOURS)
+    last_call_min_run_hours: int = Field(72, ge=0, le=_YEAR_HOURS)
+    last_call_until_hours: int = Field(1, ge=0, le=_YEAR_HOURS)
+    late_min_hours: int = Field(1, ge=0, le=_YEAR_HOURS)
+    requeue_hours: int = Field(1, ge=1, le=_WEEK_HOURS)
+    # How many messages back the channel is searched for a post that may have landed.
+    search_limit: int = Field(200, ge=1)
+    edit_give_up_days: int = Field(7, ge=1, le=365)
+
+    @model_validator(mode="after")
+    def _window_is_open(self) -> Self:
+        if self.last_call_until_hours > self.last_call_hours:
+            raise ValueError("last_call_until_hours must not be more than last_call_hours")
+        return self
+
+
+class RotationsSettings(_Model):
+    enabled: bool = False
+    # How long into the week the post waits for Teshin's part.
+    wait_minutes: int = Field(60, ge=0)
+    late_min_hours: int = Field(1, ge=0, le=_YEAR_HOURS)
+    requeue_hours: int = Field(1, ge=1, le=_WEEK_HOURS)
+    # How many messages back the channel is searched for a post that may have landed.
+    search_limit: int = Field(200, ge=1)
+    # Acrithis's weekly offers, from a wiki page that players keep.
+    acrithis: bool = False
+    acrithis_url: str = "https://wiki.warframe.com/w/Acrithis/Current_Offerings"
+    acrithis_poll_minutes: int = Field(60, ge=15, le=_DAY_MINUTES)
+    # How long a report must have stood unedited before it is shown.
+    acrithis_settle_minutes: int = Field(60, ge=0, le=_DAY_MINUTES)
+    # The offers known so far; how many of the five must be among them.
+    acrithis_known: list[str] = [
+        "Kuva",
+        "Forma",
+        "Melee Riven Mod",
+        "Pistol Riven Mod",
+        "Rifle Riven Mod",
+        "Shotgun Riven Mod",
+        "Companion Weapon Riven Mod",
+        "Primary Arcane Adapter",
+        "Secondary Arcane Adapter",
+        "Exilus Warframe Adapter",
+        "Exilus Weapon Adapter",
+        "Orokin Catalyst",
+        "Orokin Reactor",
+    ]
+    acrithis_min_known: int = Field(4, ge=1, le=5)
+
+    @field_validator("acrithis_url")
+    @classmethod
+    def _acrithis_over_https(cls, value: str) -> str:
+        if not re.fullmatch(r"https://[^\s()<>\[\]]+", value):
+            raise ValueError("must be a plain https URL")
+        return value
+
+    @model_validator(mode="after")
+    def _wait_ends_in_time(self) -> Self:
+        """A week without Teshin must still be posted before it is too late to."""
+        if self.wait_minutes + 60 * self.late_min_hours >= _WEEK_MINUTES:
+            raise ValueError("wait_minutes and late_min_hours together must be less than a week")
+        return self
 
 
 class HttpSettings(_Model):
@@ -138,7 +266,7 @@ class HttpSettings(_Model):
     read_timeout_seconds: int = Field(30, ge=1)
     max_retries: int = Field(3, ge=0)
     max_response_bytes: int = Field(5_000_000, ge=1)
-    user_agent: str = "AmirBeckett/0.1 (+Discord bot)"
+    user_agent: str = "AmirBeckett/0.2 (+Discord bot)"
 
 
 class StorageSettings(_Model):
@@ -159,6 +287,8 @@ class Settings(_Model):
     worldstate: WorldStateSettings = WorldStateSettings()
     cycles: CyclesSettings = CyclesSettings()
     baro: BaroSettings = BaroSettings()
+    alerts: AlertsSettings = AlertsSettings()
+    rotations: RotationsSettings = RotationsSettings()
     http: HttpSettings = HttpSettings()
     storage: StorageSettings = StorageSettings()
     logging: LoggingSettings = LoggingSettings()

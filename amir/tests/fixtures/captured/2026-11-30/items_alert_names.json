@@ -1,0 +1,442 @@
+[
+ {
+  "uniqueName": "/Lotus/StoreItems/Types/Items/MiscItems/Forma",
+  "name": "Forma"
+ },
+ {
+  "uniqueName": "/Lotus/StoreItems/Types/Recipes/Components/OrokinCatalystBlueprint",
+  "name": "Orokincatalystblueprint"
+ },
+ {
+  "uniqueName": "/Lotus/StoreItems/Types/Recipes/Components/OrokinReactorBlueprint",
+  "name": "Orokinreactorblueprint"
+ },
+ {
+  "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Randomized/RawMeleeRandomMod",
+  "name": "Rawmeleerandommod"
+ },
+ {
+  "uniqueName": "/Lotus/StoreItems/Upgrades/Mods/Randomized/RawRifleRandomMod",
+  "name": "Rawriflerandommod"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriFractalItem",
+  "name": "Rune Marrow"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Gameplay/Events/RoadToTauEvent/RoadToTauEventResource",
+  "name": "Moonflesh"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Gameplay/JadeShadows/Resources/AscensionEventResourceItem",
+  "name": "Volatile Motes"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/Forma",
+  "name": "Forma"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/FormaUmbra",
+  "name": "Umbra Forma"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCatalyst",
+  "name": "Orokin Catalyst"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinReactor",
+  "name": "Orokin Reactor"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+  "name": "Veiled Riven Cipher"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/WaterFightBucks",
+  "name": "Nakak Pearls"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/ShipDecos/Plushies/Plushy2021QTCC",
+  "name": "Conquera Kuaka Floof"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/ShipDecos/Plushies/Plushy2022QTCC",
+  "name": "Conquera Sawgaw Floof"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/ShipDecos/Plushies/PlushyVirminkQTCC",
+  "name": "Conquera Virmink Floof"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Items/SyndicateDogTags/UniversalSyndicateDogTag",
+  "name": "Universal Medallion"
+ },
+ {
+  "uniqueName": "/Lotus/Types/Keys/LimboQuest/LimboHelmetTheorem",
+  "name": "Limbo Neuroptics Theorem"
+ },
+ {
+  "uniqueName": "/Lotus/Types/StoreItems/AvatarImages/Seasonal/AvatarImageCNY2025SnakeGlyphA",
+  "name": "Giving Snake Glyph"
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Pistol/DualStat/CorruptedCritChanceFireRatePistol",
+  "name": "Creeping Bullseye"
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Pistol/DualStat/CorruptedCritDamagePistol",
+  "name": "Hollow Point"
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Pistol/DualStat/CorruptedDamageRecoilPistol",
+  "name": "Magnum Force"
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Pistol/DualStat/CorruptedFireRateDamagePistol",
+  "name": "Anemic Agility"
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawMeleeRandomMod",
+  "name": "Melee Riven Mod"
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod",
+  "name": "Rifle Riven Mod"
+ },
+ {
+  "uniqueName": "SettlementNode11",
+  "name": "Gulliver"
+ },
+ {
+  "uniqueName": "SettlementNode12",
+  "name": "Monolith"
+ },
+ {
+  "uniqueName": "SettlementNode15",
+  "name": "Sharpless"
+ },
+ {
+  "uniqueName": "SettlementNode2",
+  "name": "Skyresh"
+ },
+ {
+  "uniqueName": "SettlementNode3",
+  "name": "Stickney"
+ },
+ {
+  "uniqueName": "SolNode100",
+  "name": "Elara"
+ },
+ {
+  "uniqueName": "SolNode101",
+  "name": "Kiliken"
+ },
+ {
+  "uniqueName": "SolNode103",
+  "name": "M Prime"
+ },
+ {
+  "uniqueName": "SolNode11",
+  "name": "Tharsis"
+ },
+ {
+  "uniqueName": "SolNode113",
+  "name": "Ares"
+ },
+ {
+  "uniqueName": "SolNode114",
+  "name": "Puck"
+ },
+ {
+  "uniqueName": "SolNode118",
+  "name": "Laomedeia"
+ },
+ {
+  "uniqueName": "SolNode12",
+  "name": "Elion"
+ },
+ {
+  "uniqueName": "SolNode121",
+  "name": "Carpo"
+ },
+ {
+  "uniqueName": "SolNode122",
+  "name": "Stephano"
+ },
+ {
+  "uniqueName": "SolNode123",
+  "name": "V Prime"
+ },
+ {
+  "uniqueName": "SolNode126",
+  "name": "Metis"
+ },
+ {
+  "uniqueName": "SolNode130",
+  "name": "Lares"
+ },
+ {
+  "uniqueName": "SolNode132",
+  "name": "Bode"
+ },
+ {
+  "uniqueName": "SolNode139",
+  "name": "Lex"
+ },
+ {
+  "uniqueName": "SolNode14",
+  "name": "Ultor"
+ },
+ {
+  "uniqueName": "SolNode140",
+  "name": "Kiste"
+ },
+ {
+  "uniqueName": "SolNode147",
+  "name": "Cinxia"
+ },
+ {
+  "uniqueName": "SolNode149",
+  "name": "Casta"
+ },
+ {
+  "uniqueName": "SolNode15",
+  "name": "Pacific"
+ },
+ {
+  "uniqueName": "SolNode153",
+  "name": "Brugia"
+ },
+ {
+  "uniqueName": "SolNode162",
+  "name": "Isos"
+ },
+ {
+  "uniqueName": "SolNode164",
+  "name": "Kala-Azar"
+ },
+ {
+  "uniqueName": "SolNode166",
+  "name": "Nimus"
+ },
+ {
+  "uniqueName": "SolNode167",
+  "name": "Oestrus"
+ },
+ {
+  "uniqueName": "SolNode17",
+  "name": "Proteus"
+ },
+ {
+  "uniqueName": "SolNode172",
+  "name": "Xini"
+ },
+ {
+  "uniqueName": "SolNode173",
+  "name": "Solium"
+ },
+ {
+  "uniqueName": "SolNode175",
+  "name": "Naeglar"
+ },
+ {
+  "uniqueName": "SolNode177",
+  "name": "Kappa"
+ },
+ {
+  "uniqueName": "SolNode185",
+  "name": "Berehynia"
+ },
+ {
+  "uniqueName": "SolNode187",
+  "name": "Selkie"
+ },
+ {
+  "uniqueName": "SolNode19",
+  "name": "Enceladus"
+ },
+ {
+  "uniqueName": "SolNode195",
+  "name": "Hydron"
+ },
+ {
+  "uniqueName": "SolNode20",
+  "name": "Telesto"
+ },
+ {
+  "uniqueName": "SolNode203",
+  "name": "Abaddon"
+ },
+ {
+  "uniqueName": "SolNode205",
+  "name": "Baal"
+ },
+ {
+  "uniqueName": "SolNode211",
+  "name": "Ose"
+ },
+ {
+  "uniqueName": "SolNode212",
+  "name": "Paimon"
+ },
+ {
+  "uniqueName": "SolNode215",
+  "name": "Valac"
+ },
+ {
+  "uniqueName": "SolNode224",
+  "name": "Odin"
+ },
+ {
+  "uniqueName": "SolNode226",
+  "name": "Pantheon"
+ },
+ {
+  "uniqueName": "SolNode23",
+  "name": "Cytherean"
+ },
+ {
+  "uniqueName": "SolNode25",
+  "name": "Callisto"
+ },
+ {
+  "uniqueName": "SolNode27",
+  "name": "E Prime"
+ },
+ {
+  "uniqueName": "SolNode31",
+  "name": "Anthe"
+ },
+ {
+  "uniqueName": "SolNode34",
+  "name": "Sycorax"
+ },
+ {
+  "uniqueName": "SolNode39",
+  "name": "Everest"
+ },
+ {
+  "uniqueName": "SolNode4",
+  "name": "Acheron"
+ },
+ {
+  "uniqueName": "SolNode404",
+  "name": "Stribog"
+ },
+ {
+  "uniqueName": "SolNode405",
+  "name": "Ani"
+ },
+ {
+  "uniqueName": "SolNode406",
+  "name": "Ukko"
+ },
+ {
+  "uniqueName": "SolNode408",
+  "name": "Belenus"
+ },
+ {
+  "uniqueName": "SolNode41",
+  "name": "Arval"
+ },
+ {
+  "uniqueName": "SolNode411",
+  "name": "Marduk"
+ },
+ {
+  "uniqueName": "SolNode43",
+  "name": "Cerberus"
+ },
+ {
+  "uniqueName": "SolNode45",
+  "name": "Ara"
+ },
+ {
+  "uniqueName": "SolNode46",
+  "name": "Spear"
+ },
+ {
+  "uniqueName": "SolNode48",
+  "name": "Regna"
+ },
+ {
+  "uniqueName": "SolNode49",
+  "name": "Larissa"
+ },
+ {
+  "uniqueName": "SolNode50",
+  "name": "Numa"
+ },
+ {
+  "uniqueName": "SolNode58",
+  "name": "Hellas"
+ },
+ {
+  "uniqueName": "SolNode61",
+  "name": "Ishtar"
+ },
+ {
+  "uniqueName": "SolNode64",
+  "name": "Umbriel"
+ },
+ {
+  "uniqueName": "SolNode706",
+  "name": "Horend"
+ },
+ {
+  "uniqueName": "SolNode708",
+  "name": "Phlegyas"
+ },
+ {
+  "uniqueName": "SolNode709",
+  "name": "Dirus"
+ },
+ {
+  "uniqueName": "SolNode711",
+  "name": "Terrorem"
+ },
+ {
+  "uniqueName": "SolNode72",
+  "name": "Outer Terminus"
+ },
+ {
+  "uniqueName": "SolNode73",
+  "name": "Ananke"
+ },
+ {
+  "uniqueName": "SolNode74",
+  "name": "Carme"
+ },
+ {
+  "uniqueName": "SolNode79",
+  "name": "Cambria"
+ },
+ {
+  "uniqueName": "SolNode81",
+  "name": "Palus"
+ },
+ {
+  "uniqueName": "SolNode83",
+  "name": "Cressida"
+ },
+ {
+  "uniqueName": "SolNode88",
+  "name": "Adrastea"
+ },
+ {
+  "uniqueName": "SolNode9",
+  "name": "Rosalind"
+ },
+ {
+  "uniqueName": "SolNode903",
+  "name": "Erpo"
+ },
+ {
+  "uniqueName": "SolNode907",
+  "name": "Caelus"
+ },
+ {
+  "uniqueName": "SolNode98",
+  "name": "Desdemona"
+ }
+]

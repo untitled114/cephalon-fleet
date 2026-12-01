@@ -290,3 +290,41 @@ def test_python_m_amir_check_config(tmp_path):
     assert done.returncode == 0
     assert "Publishing: OFF" in done.stdout
     assert TOKEN not in done.stdout + done.stderr
+
+
+_REQUEUE = "requeue_hours = 1          # a post that failed is tried again at most this often"
+_ROTATIONS_REQUEUE = (
+    f"{_REQUEUE}\nsearch_limit = 200         # messages searched before that, in case it landed"
+    " after all\nacrithis = false"
+)
+
+
+@pytest.mark.parametrize(
+    "old,new,named",
+    [
+        ("last_call_hours = 24 ", "last_call_hours = 99999999999 ", "last_call_hours"),
+        ("last_call_min_run_hours = 72", "last_call_min_run_hours = 8761", "last_call_min_run"),
+        (_REQUEUE, _REQUEUE.replace("= 1 ", "= 169"), "requeue_hours"),
+        ("edit_give_up_days = 7 ", "edit_give_up_days = 366", "edit_give_up_days"),
+        (
+            "late_min_hours = 1         # no post with",
+            "late_min_hours = 99999999999 # no post with",
+            "late_min_hours",
+        ),
+        (
+            _ROTATIONS_REQUEUE,
+            _ROTATIONS_REQUEUE.replace("requeue_hours = 1 ", "requeue_hours = 99999999999 "),
+            "requeue_hours",
+        ),
+    ],
+)
+def test_check_config_refuses_an_absurd_value_by_name(
+    tmp_path, monkeypatch, capsys, old, new, named
+):
+    """An injected fault: a config file with a value no clock can hold."""
+    monkeypatch.setenv("AMIR_CONFIG", str(config_variant(tmp_path, (old, new))))
+    monkeypatch.setenv("DISCORD_TOKEN", TOKEN)
+
+    assert main(["--check-config"]) == 2
+
+    assert named in capsys.readouterr().err

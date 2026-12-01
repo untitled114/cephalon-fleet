@@ -36,12 +36,15 @@ def test_forum_card_from_real_item(captured: Callable[[str], bytes]) -> None:
             "This hotfix brings changes to Ammo Efficiency, Riven Mods, and hot-off-the-presses"
             " Acid Shell interactions, so all players who log in after today’s update will"
             " receive the following (until December 31st 2026 at 11:59pm ET):",
+            "",
             "• 2 Built Forma + 100,000 Kuva",
             "• NOTE: To ensure all players receive the inbox as intended, it will be delivered"
             " at 3:30pm ET.",
+            "",
             "Players who have installed a Riven Splicer in a Riven Mod prior to today’s hotfix"
             " will also receive the following in a separate inbox as a thank you for being an"
             " early adopter:",
+            "",
             "• 1 Riven Splicer + 100,000 Kuva",
             "• NOTE: This inbox requires a script to run, which we will do shortly after the"
             " hotfix launches.",

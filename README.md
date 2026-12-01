@@ -9,7 +9,7 @@ statistics.
 | Service | What it does |
 |---|---|
 | [Lumen](lumen-bot/) | A stream processor for live NBA games: one WebSocket per tracked game plus the scoreboard's, per-game state, live pace projections and game-state signals, event-driven alerts, and a JSON-lines event log for every night. |
-| [Amir](amir/) | Ingestion for a Warframe community: polls the official news feeds and the game's world state, deduplicates what it reads, and delivers new items through a durable outbox; he also follows voice activity and greets arrivals with recorded clips. |
+| [Amir](amir/) | Ingestion for a Warframe community: polls the official news feeds and the game's world state, deduplicates what it reads, and delivers new items through a durable outbox; he also keeps live cards of the game's world cycles, posts its weekly reward rotations and limited-time gift alerts, follows voice activity and greets arrivals with recorded clips. |
 
 The platform has more services than these two (see What's next). The AI layer behind the services'
 conversations stays private.
@@ -39,7 +39,8 @@ conversations stays private.
   confirms it, and one interrupted mid-send is resolved at startup by looking for it in the channel
   before anything is sent again.
 - **Real captures as fixtures.** Every fixture comes from a real source (the platform's API and
-  streams on game nights, Warframe's official feeds and world state). Some are cut to the rows a
+  streams on game nights, Warframe's official feeds, the community's, a wiki page, and archived copies
+  of the feeds). Some are cut to the rows a
   test needs, and the public copies leave a few fields out; each folder has a note saying where and
   when it was recorded, and what was cut where something was. Amir's voice tests play NASA's
   public-domain recording of Neil Armstrong's first words on the Moon.
@@ -72,4 +73,5 @@ scripts/     check.sh, and the pytest plugin that fails a run on a skipped test
 
 ## Licence
 
-MIT: see [LICENSE](LICENSE).
+MIT: see [LICENSE](LICENSE). Captured third-party data in the test fixtures belongs to its owners:
+see [amir/THIRD_PARTY.md](amir/THIRD_PARTY.md).

@@ -17,14 +17,16 @@ EXPECTED_TABLES = {
     "baro_visits",
     "item_names",
     "kv",
+    "alert_sets",
+    "rotation_posts",
 }
 
 
 async def test_migrate_is_idempotent(tmp_path: Path):
     database = await Database.open(tmp_path / "a.sqlite3")
     try:
-        assert await database.migrate() == 1
-        assert await database.migrate() == 1
+        assert await database.migrate() == 2
+        assert await database.migrate() == 2
     finally:
         await database.close()
 
@@ -38,7 +40,7 @@ async def test_data_survives_reopen(tmp_path: Path):
 
     reopened = await Database.open(path)
     try:
-        assert await reopened.migrate() == 1
+        assert await reopened.migrate() == 2
         async with reopened.conn.execute("SELECT value FROM kv WHERE key = ?", ("k",)) as cur:
             row = await cur.fetchone()
         assert row["value"] == "v"

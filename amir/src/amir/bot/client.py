@@ -6,11 +6,11 @@ reference to it at all.
 
 Lifecycle: setup_hook reads back a voice hold left by an earlier run, before any gateway event,
 then registers and syncs the guild's commands (a failed sync is logged, never fatal). The first
-on_ready settles interrupted posts, scans the greeting clips and starts each background task
-once; a gateway reconnect fires on_ready again and changes nothing. close() stops the
-companion's follow task and hold-save retry and then the tasks, removes the heartbeat, leaves
-voice (bounded), closes the gateway, then the HTTP session, then the database. Voice updates are
-ignored from then on.
+on_ready settles interrupted posts, then the gift alert and rotations posts that may not go out
+any more, scans the greeting clips and starts each background task once; a gateway reconnect
+fires on_ready again and changes nothing. close() stops the companion's follow task and hold-save
+retry and then the tasks, removes the heartbeat, leaves voice (bounded), closes the gateway, then
+the HTTP session, then the database. Voice updates are ignored from then on.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ import aiohttp
 import discord
 from discord import app_commands
 
+from amir.alerts.service import AlertsService
 from amir.baro.service import BaroService
 from amir.bot.tasks import TaskFactory, TaskSupervisor
 from amir.clock import Clock, SystemClock
@@ -38,14 +39,18 @@ from amir.news.pipeline import Fetcher, NewsPipeline
 from amir.publishing.discord_sender import DiscordSender
 from amir.publishing.gate import ChannelKey, GatedWriter
 from amir.publishing.outbox import OutboxWorker
+from amir.rotations.acrithis_reader import AcrithisReader
+from amir.rotations.service import RotationsService
 from amir.storage.db import Database
 from amir.storage.repos import (
+    AlertSetRepo,
     BaroVisitRepo,
     CycleCardRepo,
     ItemNameRepo,
     NewsItemRepo,
     OutboxRepo,
     PreviewRepo,
+    RotationPostRepo,
     SourceStateRepo,
     VoiceHoldRepo,
 )
@@ -71,6 +76,8 @@ log = logging.getLogger(__name__)
 CYCLES_TICK_SECONDS = 1
 CYCLES_ENSURE_SECONDS = 30
 HEARTBEAT_SECONDS = 30
+STARTUP_TRIES = 3  # a settle that fails (a locked database) is tried twice more
+STARTUP_RETRY_SECONDS = 1
 VOICE_DISCONNECT_TIMEOUT = 10.0
 
 RegisterCommands = Callable[["AmirBot"], Awaitable[None]]
@@ -112,6 +119,9 @@ class Services:
     news: NewsPipeline
     worldstate: WorldStatePoller
     cycles: CycleService
+    alerts: AlertsService
+    rotations: RotationsService
+    acrithis: AcrithisReader
     companion: VoiceCompanion
     announcer: VoiceAnnouncer
     greetings: GreetingQueue
@@ -141,6 +151,7 @@ def build_services(
                 ChannelKey.NEWS: ids.news_channel_id,
                 ChannelKey.CYCLES: ids.cycles_channel_id,
                 ChannelKey.VOICE_LOG: ids.voice_log_channel_id,
+                ChannelKey.ROTATIONS: ids.rotations_channel_id,
             },
         ),
         PreviewRepo(db, clock),
@@ -171,6 +182,19 @@ def build_services(
         worlds=settings.cycles.worlds,
         durations=settings.cycles.durations,
         clock=clock,
+    )
+    alerts = AlertsService(outbox_repo, AlertSetRepo(db), writer, settings.alerts, clock)
+    acrithis = AcrithisReader(
+        fetcher, settings.rotations, clock, has_channel=ids.rotations_channel_id != 0
+    )
+    rotations = RotationsService(
+        outbox_repo,
+        RotationPostRepo(db),
+        writer,
+        settings.rotations,
+        clock,
+        has_channel=ids.rotations_channel_id != 0,
+        acrithis=lambda: acrithis.report,
     )
     connector = DiscordVoiceConnector(client)
     session = VoiceSession(
@@ -216,9 +240,19 @@ def build_services(
         outbox=OutboxWorker(outbox_repo, writer, clock),
         news=news,
         worldstate=WorldStatePoller(
-            fetcher, settings.worldstate, baro, cycles, ItemNameRepo(db), clock
+            fetcher,
+            settings.worldstate,
+            baro,
+            cycles,
+            ItemNameRepo(db),
+            clock,
+            alerts=alerts,
+            rotations=rotations,
         ),
         cycles=cycles,
+        alerts=alerts,
+        rotations=rotations,
+        acrithis=acrithis,
         companion=companion,
         announcer=announcer,
         greetings=greetings,
@@ -280,6 +314,21 @@ class AmirBot(discord.Client):
             await s.outbox.reconcile_inflight()
         except Exception:
             log.exception("outbox reconciliation failed; interrupted posts stay unsettled")
+        # After that, which may make a row pending again, and before the outbox drains: what may
+        # not go out any more is settled here.
+        for name, startup in (
+            ("gift alerts", s.alerts.startup),
+            ("weekly rotations", s.rotations.startup),
+        ):
+            for attempt in range(1, STARTUP_TRIES + 1):
+                try:
+                    await startup()
+                except Exception:
+                    if attempt < STARTUP_TRIES:
+                        await asyncio.sleep(STARTUP_RETRY_SECONDS)
+                        continue
+                    log.exception("%s startup failed; their pending posts may still go out", name)
+                break
         try:
             report = await s.library.scan()
         except Exception:
@@ -299,6 +348,8 @@ class AmirBot(discord.Client):
             "greetings": lambda: s.greetings.run(s.companion.play_one),
             "heartbeat": self._heartbeat,
         }
+        if s.acrithis.enabled:
+            workers["acrithis"] = s.acrithis.run
         for name, factory in workers.items():
             s.supervisor.start(name, factory)
         # Never awaited here: voice backoff must not delay the workers or announcements.

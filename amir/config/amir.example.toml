@@ -5,6 +5,7 @@ news_channel_id = 0
 cycles_channel_id = 0
 voice_log_channel_id = 0
 notification_role_id = 0
+rotations_channel_id = 0   # the weekly rotations post's own channel; 0 = none, nothing is posted
 
 [publishing]
 enabled = false            # HARD RULE: owner flips this only after approving previews
@@ -27,7 +28,7 @@ exclude_channel_ids = []   # voice channels Amir never chooses (still logged)
 follow_settle_seconds = 30
 
 [news]
-exclude_title_keywords = ["baro ki'teer", "soundtrack", "single release", "tennogen", "battlekit", "bundle", "merch", "plush"]
+exclude_title_keywords = ["baro ki'teer", "soundtrack", "single release", "tennogen", "battlekit", "bundle", "merch", "plush", "alienware"]
 role_ping_categories = []
 
 [[news.sources]]
@@ -42,7 +43,7 @@ enabled = true
 id = "steam-announcements"
 kind = "steam_news"
 label = "Official Steam announcements"
-url = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=230410&count=20&maxlength=300&feeds=steam_community_announcements"
+url = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=230410&count=20&maxlength=0&feeds=steam_community_announcements"
 interval_seconds = 900
 enabled = true
 
@@ -55,20 +56,50 @@ flip_refresh_delay_seconds = 5
 items_refresh_hours = 24
 
 [cycles]
-worlds = ["cetus", "vallis", "cambion"]
-# seconds per phase; warm=400 verified live 2026-10-25, night=3000 from capture
-durations = { day = 6000, night = 3000, warm = 400, cold = 1200, fass = 6000, vome = 3000 }
+worlds = ["cetus", "vallis", "cambion", "duviri"]
+# seconds per phase; warm=400 verified live 2026-10-25, night=3000 from capture; Duviri's five
+# moods are 2 hours each, repeating every 10 (from captures). This list replaces the code's
+# defaults wholesale, so every state of a listed world needs its length here.
+durations = { day = 6000, night = 3000, warm = 400, cold = 1200, fass = 6000, vome = 3000, joy = 7200, anger = 7200, envy = 7200, sorrow = 7200, fear = 7200 }
 
 [baro]
 warn_before_arrival_hours = 72
 warn_before_departure_hours = 10
+
+[alerts]
+enabled = false            # gift alert posts in the news channel
+tags = ["LotusGift"]       # the alert tags that are gifts; event alerts carry other tags
+event_tags = ["JadeShadows", "RoadToTauEvent", "WaterFight"]  # known events, never posted
+unknown_min_run_hours = 12 # a tag in neither list, and no tag, is posted if the set runs this long
+unknown_weekly_sets = 5    # and at most this many sets of one such tag, or of none, in seven days
+include_untagged = true    # alerts without a tag count as gifts too
+last_call_hours = 24       # a last call goes out this many hours before a set's end
+last_call_min_run_hours = 72  # only for a set that runs longer than this
+last_call_until_hours = 1  # and never with fewer hours left than this
+late_min_hours = 1         # no first post with this many hours left or fewer
+requeue_hours = 1          # a post that failed is tried again at most this often
+search_limit = 200         # messages searched before that, in case it landed after all
+edit_give_up_days = 7      # days past its end until marking a post as over is given up
+
+[rotations]
+enabled = false            # the weekly rotations post; needs rotations_channel_id as well
+wait_minutes = 60          # how long into the week the post waits for Teshin's part
+late_min_hours = 1         # no post with this many hours of the week left or fewer
+requeue_hours = 1          # a post that failed is tried again at most this often
+search_limit = 200         # messages searched before that, in case it landed after all
+acrithis = false           # Acrithis's weekly offers in the post, as players report them on the wiki
+acrithis_url = "https://wiki.warframe.com/w/Acrithis/Current_Offerings"  # that page
+acrithis_poll_minutes = 60  # how often the page is asked whether it changed
+acrithis_settle_minutes = 60  # how long a report must have stood unedited before it is shown
+acrithis_known = ["Kuva", "Forma", "Melee Riven Mod", "Pistol Riven Mod", "Rifle Riven Mod", "Shotgun Riven Mod", "Companion Weapon Riven Mod", "Primary Arcane Adapter", "Secondary Arcane Adapter", "Exilus Warframe Adapter", "Exilus Weapon Adapter", "Orokin Catalyst", "Orokin Reactor"]  # the offers known so far
+acrithis_min_known = 4     # of the five offers, how many must be among acrithis_known
 
 [http]
 connect_timeout_seconds = 10
 read_timeout_seconds = 30
 max_retries = 3
 max_response_bytes = 5000000
-user_agent = "AmirBeckett/0.1 (+Discord bot)"
+user_agent = "AmirBeckett/0.2 (+Discord bot)"
 
 [storage]
 db_path = "data/amir.sqlite3"

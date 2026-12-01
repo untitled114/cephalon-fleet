@@ -1,10 +1,20 @@
 import json
+import re
+import tomllib
 from pathlib import Path
 
 import pytest
 
 from amir.config import ConfigError, default_config_path, load_settings
-from amir.config.settings import Settings, VoiceSettings
+from amir.config.settings import (
+    AlertsSettings,
+    CyclesSettings,
+    DiscordSettings,
+    RotationsSettings,
+    Settings,
+    VoiceSettings,
+)
+from amir.cycles.model import NEXT_STATE
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "config" / "amir.example.toml"
 README = EXAMPLE.parents[1] / "README.md"
@@ -16,6 +26,18 @@ def write_variant(tmp_path: Path, old: str, new: str) -> Path:
     assert old in text
     path = tmp_path / "amir.toml"
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    return path
+
+
+def write_settings(tmp_path: Path, section: str, *lines: str) -> Path:
+    """The example with keys of one section set by `lines`; a key it lacks is added."""
+    head, body = EXAMPLE.read_text(encoding="utf-8").split(f"[{section}]\n", 1)
+    for line in lines:
+        key = re.escape(line.split(" ")[0])
+        body, count = re.subn(rf"(?m)^{key} = .*$", lambda _, new=line: new, body, count=1)
+        body = body if count else f"{line}\n{body}"
+    path = tmp_path / "amir.toml"
+    path.write_text(f"{head}[{section}]\n{body}", encoding="utf-8")
     return path
 
 
@@ -151,6 +173,152 @@ def test_non_positive_cycle_duration_rejected(tmp_path):
     assert any("cycles.durations" in p and "warm" in p for p in exc.value.problems)
 
 
+def test_alerts_are_off_until_the_owner_turns_them_on():
+    assert load_settings(EXAMPLE, ENV).alerts == AlertsSettings(
+        enabled=False,
+        tags=["LotusGift"],
+        include_untagged=True,
+        event_tags=["JadeShadows", "RoadToTauEvent", "WaterFight"],
+        unknown_min_run_hours=12,
+        unknown_weekly_sets=5,
+        last_call_hours=24,
+        last_call_min_run_hours=72,
+        last_call_until_hours=1,
+        late_min_hours=1,
+        requeue_hours=1,
+        search_limit=200,
+        edit_give_up_days=7,
+    )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "last_call_hours = -1",
+        "late_min_hours = -1",
+        "requeue_hours = 0",
+        "search_limit = 0",
+        "edit_give_up_days = 0",
+        "requeue_minutes = 5",
+        'tags = [""]',
+        'tags = ["LotusGift", "  "]',
+        'event_tags = [""]',
+        "unknown_min_run_hours = 0",
+        "unknown_min_run_hours = 9000",
+        "unknown_weekly_sets = 0",
+    ],
+)
+def test_alert_settings_that_make_no_sense_are_refused(tmp_path, line):
+    """A requeue every 0 hours would be a new post on every poll."""
+    path = write_settings(tmp_path, "alerts", line)
+    with pytest.raises(ConfigError) as exc:
+        load_settings(path, ENV)
+    assert any(line.split(" ")[0] in p and p.startswith("alerts.") for p in exc.value.problems)
+
+
+def test_alert_tags_are_taken_without_the_blanks_around_them(tmp_path):
+    path = write_settings(tmp_path, "alerts", 'tags = [" A "]')
+    assert load_settings(path, ENV).alerts.tags == ["A"]
+
+
+def test_event_tags_are_taken_without_the_blanks_around_them():
+    assert AlertsSettings(event_tags=["B ", "C"]).event_tags == ["B", "C"]
+
+
+@pytest.mark.parametrize("until,ok", [(24, True), (25, False)])
+def test_a_last_call_window_that_ends_before_it_starts_is_refused(tmp_path, until, ok):
+    path = write_settings(tmp_path, "alerts", f"last_call_until_hours = {until}")
+    if ok:
+        assert load_settings(path, ENV).alerts.last_call_until_hours == until
+        return
+    with pytest.raises(ConfigError) as exc:
+        load_settings(path, ENV)
+    (problem,) = exc.value.problems
+    assert problem.startswith("alerts: ")
+    assert "last_call_until_hours" in problem and "last_call_hours" in problem
+
+
+def test_rotations_are_off_until_the_owner_turns_them_on():
+    assert load_settings(EXAMPLE, ENV).rotations == RotationsSettings(
+        enabled=False, wait_minutes=60, late_min_hours=1, requeue_hours=1, search_limit=200
+    )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "wait_minutes = -1",
+        "late_min_hours = -1",
+        "requeue_hours = 0",
+        "search_limit = 0",
+        "wait_hours = 1",
+        "acrithis_poll_minutes = 14",
+        "acrithis_poll_minutes = 1441",
+        "acrithis_settle_minutes = -1",
+        "acrithis_settle_minutes = 1441",
+        "acrithis_min_known = 0",
+        "acrithis_min_known = 6",
+    ],
+)
+def test_rotation_settings_that_make_no_sense_are_refused(tmp_path, line):
+    path = write_settings(tmp_path, "rotations", line)
+    with pytest.raises(ConfigError) as exc:
+        load_settings(path, ENV)
+    (problem,) = exc.value.problems
+    assert problem.startswith(f"rotations.{line.split(' ')[0]}: ")
+
+
+@pytest.mark.parametrize("late_hours", [0, 1, 167])
+@pytest.mark.parametrize("short_of_a_week,ok", [(1, True), (0, False), (-1, False)])
+def test_the_wait_ends_before_the_weeks_last_hours(tmp_path, late_hours, short_of_a_week, ok):
+    """Otherwise a week without Teshin would wait until it is too late to post it."""
+    minutes = 7 * 24 * 60 - 60 * late_hours - short_of_a_week
+    lines = f"wait_minutes = {minutes}", f"late_min_hours = {late_hours}"
+    path = write_settings(tmp_path, "rotations", *lines)
+    if ok:
+        assert load_settings(path, ENV).rotations.wait_minutes == minutes
+        return
+    with pytest.raises(ConfigError) as exc:
+        load_settings(path, ENV)
+    (problem,) = exc.value.problems
+    assert problem.startswith("rotations: ")
+    assert "wait_minutes" in problem and "late_min_hours" in problem
+
+
+def test_settings_default_off_and_round_trip_the_example():
+    """The example has every key of the two sections, at its default and with a comment."""
+    text = EXAMPLE.read_text(encoding="utf-8")
+    data = tomllib.loads(text)
+    defaults = {"alerts": AlertsSettings(), "rotations": RotationsSettings()}
+    for section, settings in defaults.items():
+        assert settings.enabled is False
+        assert data[section] == settings.model_dump(), section
+        lines = text.split(f"[{section}]\n", 1)[1].split("\n\n", 1)[0].splitlines()
+        assert [line.split(" ")[0] for line in lines] == list(settings.model_dump())
+        for line in lines:
+            assert re.search(r" # \S", line), line
+    assert data["discord"]["rotations_channel_id"] == 0
+
+    loaded = load_settings(EXAMPLE, ENV)
+    assert (loaded.alerts, loaded.rotations) == (defaults["alerts"], defaults["rotations"])
+    assert loaded.discord == DiscordSettings()
+
+
+def test_the_rotations_channel_is_not_required(tmp_path):
+    path = write_settings(tmp_path, "discord", "rotations_channel_id = 42")
+
+    assert load_settings(path, ENV).discord.rotations_channel_id == 42
+    assert "discord.rotations_channel_id" not in load_settings(EXAMPLE, ENV).missing_runtime_ids()
+
+
+def test_a_negative_rotations_channel_is_refused(tmp_path):
+    path = write_settings(tmp_path, "discord", "rotations_channel_id = -1")
+    with pytest.raises(ConfigError) as exc:
+        load_settings(path, ENV)
+    (problem,) = exc.value.problems
+    assert problem.startswith("discord.rotations_channel_id: ")
+
+
 def test_duplicate_source_id_rejected(tmp_path):
     path = write_variant(tmp_path, 'id = "steam-announcements"', 'id = "forum-pc-updates"')
     with pytest.raises(ConfigError) as exc:
@@ -205,3 +373,63 @@ def test_readme_shows_every_default():
         for name, value in field.default:
             if f"{section}.{name}" not in required:
                 assert f"`{name} = {toml_literal(value)}`" in row, f"{section}.{name}"
+
+
+def test_a_partial_duviri_duration_list_is_refused(tmp_path):
+    full = (
+        'worlds = ["cetus", "vallis", "cambion", "duviri"]\n'
+        "durations = { day = 6000, night = 3000, warm = 400, cold = 1200, fass = 6000, "
+        "vome = 3000, joy = 7200, anger = 7200, envy = 7200, sorrow = 7200, fear = 7200 }"
+    )
+    text = EXAMPLE.read_text(encoding="utf-8")
+    start = text.index("[cycles]\n") + len("[cycles]\n")
+    end = text.index("\n[baro]")
+    for missing in ("joy", "anger", "envy", "sorrow", "fear"):
+        partial = full.replace(f" {missing} = 7200,", "").replace(f", {missing} = 7200", "")
+        assert missing not in partial
+        path = tmp_path / f"{missing}.toml"
+        path.write_text(text[:start] + partial + "\n" + text[end:], encoding="utf-8")
+        with pytest.raises(ConfigError) as exc:
+            load_settings(path, ENV)
+        assert any("cycles" in p and missing in p for p in exc.value.problems), missing
+
+    path = tmp_path / "whole.toml"
+    path.write_text(text[:start] + full + "\n" + text[end:], encoding="utf-8")
+    assert load_settings(path, ENV).cycles.durations["fear"] == 7200
+
+
+def test_the_default_durations_cover_every_mood_and_state():
+    durations = CyclesSettings().durations
+    for state in NEXT_STATE:
+        assert durations[state] > 0, state
+    assert [durations[m] for m in ("joy", "anger", "envy", "sorrow", "fear")] == [7200] * 5
+
+
+def test_a_world_the_code_does_not_know_is_refused(tmp_path):
+    path = write_variant(
+        tmp_path,
+        'worlds = ["cetus", "vallis", "cambion", "duviri"]',
+        'worlds = ["cetus", "atlantis"]',
+    )
+    with pytest.raises(ConfigError) as exc:
+        load_settings(path, ENV)
+    assert any("atlantis" in p for p in exc.value.problems)
+
+
+def test_the_example_config_lists_duviri_and_its_five_durations():
+    cycles = load_settings(EXAMPLE, ENV).cycles
+    assert "duviri" in cycles.worlds
+    for mood in ("joy", "anger", "envy", "sorrow", "fear"):
+        assert cycles.durations[mood] == 7200
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://wiki.warframe.com/w/Acrithis", "https://", "https://a b", "https://a/(b)", "wiki"],
+)
+def test_the_acrithis_page_is_a_plain_https_url(tmp_path, url):
+    path = write_settings(tmp_path, "rotations", f'acrithis_url = "{url}"')
+    with pytest.raises(ConfigError) as exc:
+        load_settings(path, ENV)
+    (problem,) = exc.value.problems
+    assert problem.startswith("rotations.acrithis_url: ") and "https" in problem

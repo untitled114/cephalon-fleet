@@ -30,7 +30,7 @@ def make_settings(**overrides: object) -> HttpSettings:
         "read_timeout_seconds": 0.2,
         "max_retries": 3,
         "max_response_bytes": 5_000_000,
-        "user_agent": "AmirBeckett/0.1 (+Discord bot)",
+        "user_agent": "AmirBeckett/0.2 (+Discord bot)",
     }
     values.update(overrides)
     return HttpSettings.model_construct(**values)
@@ -236,7 +236,7 @@ async def test_user_agent_sent(serve, rec, captured) -> None:
     server = await serve(feed_handler(rec, captured(FEED)))
     async with aiohttp.ClientSession() as session:
         await fetcher(session, rec).fetch(str(server.make_url("/feed")))
-    assert rec.headers[0]["User-Agent"] == "AmirBeckett/0.1 (+Discord bot)"
+    assert rec.headers[0]["User-Agent"] == "AmirBeckett/0.2 (+Discord bot)"
 
 
 async def test_non_https_final_url_rejected(serve, rec, captured) -> None:

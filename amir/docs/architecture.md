@@ -13,9 +13,12 @@ classification and the greeting queue. Thin adapters connect that core to Discor
 ```
  forum RSS, Steam API ─▶ NewsPipeline ──────────────┐
                                                     ├─▶ outbox (SQLite) ─▶ OutboxWorker ─┐
- official + WFCD world state ─▶ WorldStatePoller ─┬─▶ BaroService ─┘                     │
+ official + WFCD world state ─▶ WorldStatePoller ─┬─▶ BaroService ──────┤                │
    (+ WFCD item names, cached in SQLite)          │      └─ late-stock edit ─────────────┤
-                                                  └─▶ CycleService (3 living cards) ─────┤
+                                                  ├─▶ AlertsService ────┤                │
+                                                  ├─▶ RotationsService ─┘                │
+                                                  │      └─ their edits and searches ────┤
+                                                  └─▶ CycleService (4 living cards) ─────┤
                                                                                          ▼
  Discord voice events ─▶ classify ─▶ VoiceCompanion ─▶ VoiceAnnouncer (memory) ─▶ GatedWriter ─┬─ ON:  DiscordSender ─▶ channels
                                           │                                                    └─ OFF: previews table
@@ -23,17 +26,25 @@ classification and the greeting queue. Thin adapters connect that core to Discor
                                           └─▶ GreetingQueue ─▶ Player + FFmpeg ─▶ the channel Amir is in
 ```
 
-- **Pollers to outbox.** News and Baro posts are queued as rows in the SQLite `outbox`, keyed
-  by a dedup key: the forum `guid`, the Steam `gid`, a canonical URL, or
-  `baro:{activation}:{milestone}`. Each key is unique. A poll's writes commit in one
+- **Pollers to outbox.** News, Baro, gift alert and weekly rotations posts are queued as rows in the
+  SQLite `outbox`, keyed by a dedup key: the forum `guid`, the Steam `gid`, a canonical URL,
+  `baro:{activation}:{milestone}`, `alert:{tag}:{start}:{end}:{post}` or `rotations:{week}` (a retry
+  has a numbered key of its own). Each key is unique. A poll's writes commit in one
   transaction, so a crash keeps all of a poll or none of it. The first poll of a new source
   only records a baseline.
 - **Outbox to Discord.** `OutboxWorker` delivers rows in order and retries with backoff. A row
   counts as `sent` only after Discord confirms the message. A crash during the send leaves the
   row `sending`. At the next startup `reconcile_inflight` searches the channel for the card and
-  marks it sent, or requeues it.
-- **Cycles** don't go through the outbox. `CycleService` edits three stored messages in place,
-  one per world, and posts a card only when its message is missing.
+  marks it sent, or requeues it. After 8 failed attempts the row is `failed`.
+- **Gift alerts and weekly rotations** keep one database row per set or week, so a restart posts
+  none again. Through `FollowUp` they search the channel for a post that failed before they queue it again, and
+  edit the ones that are out (a set that grew or ended, Teshin's part that came late, Acrithis's
+  offers). An edited weekly post's card is kept in its outbox row, so a later edit builds on it.
+- **Acrithis's offers** come from a wiki page, not a feed: `AcrithisReader` asks hourly whether it
+  changed and keeps the last report, and when it was last read, in memory; `RotationsService` judges
+  it on each poll. The page's words are hostile until they look right: every pattern is bounded.
+- **Cycles** don't go through the outbox. `CycleService` edits one stored message per world in place,
+  and posts a card only when its message is missing.
 - **Voice.** `classify` turns a voice-state change, in any voice channel, into a join, a leave,
   a move between two channels, or nothing. The companion then does three independent things:
   - It hands a voice-log line to the announcer: an arrival, a departure, or one line for a move.
@@ -83,19 +94,22 @@ recreates the container (`--force-recreate`).
 | `logging/` | JSON lines to stdout, `America/New_York` timestamps, token redaction |
 | `storage/` | SQLite (WAL), versioned migrations, repositories (parameterised SQL only) |
 | `net/` | `HttpFetcher`: timeouts, retries, ETag/Last-Modified, body-size cap, User-Agent |
-| `publishing/` | `Card` and Discord limits, sanitising, `GatedWriter`, `DiscordSender`, `OutboxWorker` |
+| `publishing/` | `Card` and Discord limits, sanitising, `GatedWriter`, `DiscordSender`, `OutboxWorker`, `FollowUp` (`followup.py`: the searches and edits of a service's own posts) |
 | `news/` | Forum RSS and Steam parsers, URL canonicalisation, title filter, cards, `NewsPipeline` |
-| `worldstate/` | Official and WFCD parsers, `WorldStatePoller` (cycles, Baro, item-name cache) |
+| `worldstate/` | Official and WFCD parsers, `WorldStatePoller` (cycles, Baro, gift alerts, weekly rotations, item-name cache) |
 | `baro/` | Item-name resolution, milestone schedule with catch-up, cards, `BaroService` |
-| `cycles/` | Cycle roll-forward model, cards, `CycleService` (three living cards) |
+| `alerts/` | Grouping alerts into sets, reward and place names, cards, `AlertsService` (one first post and at most one last call per set, edited at its end) |
+| `rotations/` | Cards and `RotationsService` (one weekly post); reading and judging players' report of Acrithis's offers |
+| `cycles/` | Cycle roll-forward model, cards, `CycleService` (one living card per world) |
 | `voice/` | `classify`, `follow` (the census and the choice of channel), `stay` (one greeting per stay) and the rejoin window, clip library (FFmpeg-validated), queue, session, adapter (census reader, connector, player, kick detector), announcer, companion |
 | `bot/` | `AmirBot` lifecycle, `TaskSupervisor` (one task per name, restart with backoff), `/amir` commands, reports |
 | `persona.py` | Amir's wording for every human-facing line |
 
 **Lifecycle.** `setup_hook` reads back any voice hold, then syncs the guild's commands (a failed
-sync is logged, not fatal). The first `on_ready` settles interrupted sends, scans the clips,
-starts each worker once and joins the biggest group quietly if people are already in voice and
-no hold is in place; a gateway reconnect changes nothing. `close()` stops voice-follow and the
+sync is logged, not fatal). The first `on_ready` settles interrupted sends, then the gift alert and
+weekly rotations posts that may not go out any more (too late, or the feature is off; a failure is
+tried twice more), scans the clips, starts each worker once and joins the biggest group quietly if
+people are already in voice and no hold is in place; a gateway reconnect changes nothing. `close()` stops voice-follow and the
 hold-save retry and then the workers, removes the heartbeat, leaves voice (at most 10 s), then
 closes the gateway, HTTP and the database.
 

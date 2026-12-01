@@ -26,6 +26,7 @@ class ChannelKey(StrEnum):
     NEWS = "news"
     CYCLES = "cycles"
     VOICE_LOG = "voice_log"
+    ROTATIONS = "rotations"
 
 
 @dataclass(frozen=True)

@@ -81,7 +81,40 @@ CREATE TABLE kv (
 );
 """
 
-MIGRATIONS: tuple[str, ...] = (_SCHEMA_V1,)
+# alert_sets. `listed`: whether the latest readable poll had the set. `shown_json` is the text its
+# posts show, so no post or edit needs the feed. `edit_due`: it changed since the first post.
+# `first_over`: the set has ended and its first post says so, or never will.
+# `seen_at`: when it was first seen, and posted or, if `held`, deliberately not.
+# rotation_posts. `week`: when the week began, in epoch seconds, as in its outbox keys. `complete`:
+# the post shows Teshin's part, or never will.
+_SCHEMA_V2 = """
+CREATE TABLE alert_sets (
+    key TEXT PRIMARY KEY,
+    tag TEXT,
+    activation TEXT NOT NULL,
+    expiry TEXT NOT NULL,
+    shown_json TEXT NOT NULL,
+    alert_ids TEXT NOT NULL,
+    first_message_id INTEGER,
+    call_message_id INTEGER,
+    listed INTEGER NOT NULL DEFAULT 1,
+    edit_due INTEGER NOT NULL DEFAULT 0,
+    call_done INTEGER NOT NULL DEFAULT 0,
+    first_over INTEGER NOT NULL DEFAULT 0,
+    ended_done INTEGER NOT NULL DEFAULT 0,
+    held INTEGER NOT NULL DEFAULT 0,
+    seen_at TEXT
+);
+
+CREATE TABLE rotation_posts (
+    week TEXT PRIMARY KEY,
+    expiry TEXT NOT NULL,
+    message_id INTEGER,
+    complete INTEGER NOT NULL DEFAULT 0
+);
+"""
+
+MIGRATIONS: tuple[str, ...] = (_SCHEMA_V1, _SCHEMA_V2)
 
 
 def to_db_time(dt: datetime) -> str:

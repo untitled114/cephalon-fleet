@@ -1,0 +1,165 @@
+{
+ "Alerts": [
+  {
+   "_id": {
+    "$oid": "677d452e2f324ee7b90f8ccf"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1736524800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1736784000000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode61",
+    "missionType": "MT_SABOTAGE",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 30000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Pistol/DualStat/CorruptedFireRateDamagePistol"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipCoreSabotage",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSquadA",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/GamemodeExtraEnemySpecs/CorpusSabotageTiersA",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15
+   }
+  },
+  {
+   "_id": {
+    "$oid": "677d4434074e34d5b9069c71"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1736967600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1739646000000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode11",
+    "missionType": "MT_MOBILE_DEFENSE",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "items": [
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/Seasonal/AvatarImageCNY2025SnakeGlyphA"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerSettlementMobileDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/DesertGrineerSquadOne",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15
+   }
+  },
+  {
+   "_id": {
+    "$oid": "677d45811daeae9de40e8c0f"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1737129600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1737388800000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SettlementNode11",
+    "missionType": "MT_DEFENSE",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 30000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Pistol/DualStat/CorruptedCritChanceFireRatePistol"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipDefense",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSquadDefenseB",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 25,
+    "maxWaveNum": 10
+   }
+  },
+  {
+   "_id": {
+    "$oid": "677d45a494ad716c90006b9a"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1737734400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1737993600000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode118",
+    "missionType": "MT_ARTIFACT",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 30000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Pistol/DualStat/CorruptedCritDamagePistol"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipDisruption",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSurvivalA",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/SpecialMissionSpecs/DisruptionCorpusShip",
+    "customAdvancedSpawners": [
+     "/Lotus/Types/Enemies/AdvancedSpawners/ErrantSpecterInvasion"
+    ],
+    "minEnemyLevel": 30,
+    "maxEnemyLevel": 35
+   }
+  },
+  {
+   "_id": {
+    "$oid": "677d4700682d173abb0e19fe"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1738339200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1738598400000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode4",
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 30000,
+     "items": [
+      "/Lotus/StoreItems/Upgrades/Mods/Pistol/DualStat/CorruptedDamageRecoilPistol"
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipExterminateMixed",
+    "minEnemyLevel": 40,
+    "maxEnemyLevel": 45
+   }
+  }
+ ]
+}

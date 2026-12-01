@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config" / "amir.example.toml"
 NY = ZoneInfo("America/New_York")
-USER_AGENT = "AmirBeckett/0.1 (+Discord bot)"
+USER_AGENT = "AmirBeckett/0.2 (+Discord bot)"
 TIMEOUT = 30
 NEWS_NAMES = {
     "forum-pc-updates": "forum_pc_update_notes.rss.xml",

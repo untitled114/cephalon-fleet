@@ -53,6 +53,7 @@ def test_channel_keys() -> None:
         ("NEWS", "news"),
         ("CYCLES", "cycles"),
         ("VOICE_LOG", "voice_log"),
+        ("ROTATIONS", "rotations"),
     ]
 
 

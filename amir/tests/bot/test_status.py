@@ -1,7 +1,10 @@
 import asyncio
+import json
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
+
+import pytest
 
 from amir import __version__
 from amir.baro.schedule import Milestone
@@ -21,8 +24,8 @@ from amir.cycles.model import WORLD_NAMES, roll_forward
 from amir.cycles.service import RETRY_BASE_SECONDS
 from amir.news.forum_rss import parse_forum_rss
 from amir.news.pipeline import PollReport
-from amir.publishing.gate import PermissionDenied
-from amir.storage.repos import VoiceHold, VoiceHoldRepo
+from amir.publishing.gate import ChannelKey, PermissionDenied, TransientPublishError
+from amir.storage.repos import OutboxRepo, VoiceHold, VoiceHoldRepo
 from amir.worldstate.official import parse_void_trader
 from amir.worldstate.poller import PollSummary
 from amir.worldstate.wfcd import parse_cycles
@@ -36,15 +39,20 @@ from .harness import (
     PREDECESSOR_ID,
     STEAM_CAPTURE,
     THIRD_MEMBER_ID,
+    TODAY,
     TOKEN,
     VOICE_ID,
     WFCD_CAPTURE,
     App,
     Member,
     make_settings,
+    switched_on,
 )
 
 STATUSES = ("pending", "sending", "sent", "previewed", "failed")
+LONG_END = datetime(2026, 11, 30, 19, 0, tzinfo=UTC)
+SHORT_END = datetime(2026, 11, 30, 20, 0, tzinfo=UTC)
+NEXT_CHANGE = datetime(2026, 12, 7, tzinfo=UTC)
 
 
 def unix(dt) -> int:
@@ -53,7 +61,7 @@ def unix(dt) -> int:
 
 def rolled_capture(captured, app: App):
     """The captured cycles rolled to the harness clock, in configured world order."""
-    snaps = parse_cycles(captured(WFCD_CAPTURE))
+    snaps = parse_cycles(captured(WFCD_CAPTURE))[0]
     durations = app.settings.cycles.durations
     return [
         roll_forward(snaps[world], app.clock.now(), durations)
@@ -107,6 +115,10 @@ async def test_snapshot_before_anything_ran(app):
     assert view.next_cycle_change is None
     assert view.cycles_failing == ()
     assert view.tasks_running == ()
+    assert view.outbox_retried == 0
+    assert view.gift_sets is None  # off, as in the example
+    assert (view.rotations_enabled, view.rotations_has_channel) == (False, False)
+    assert view.next_rotation is None
 
 
 async def test_snapshot_reads_the_running_services(app, captured):
@@ -511,4 +523,288 @@ async def test_config_report_is_the_check_config_report(app):
         "Publishing: OFF (previews only)",
         "Missing runtime IDs: none",
         "News sources: " + ", ".join(f"{s.id} (on)" for s in app.settings.news.sources),
+        "Gift alerts: off",
+        "Weekly rotations: off, no channel set, Acrithis off",
     ]
+
+
+@pytest.mark.parametrize("alerts", [False, True])
+@pytest.mark.parametrize("rotations", [False, True])
+@pytest.mark.parametrize("channel", [0, 987_654])
+@pytest.mark.parametrize("acrithis", [False, True])
+def test_config_report_lists_the_switches_without_ids(
+    tmp_path, ffmpeg_exe, alerts, rotations, channel, acrithis
+):
+    base = make_settings(tmp_path, ffmpeg_exe)
+    settings = base.model_copy(
+        update={
+            "alerts": base.alerts.model_copy(update={"enabled": alerts}),
+            "rotations": base.rotations.model_copy(
+                update={"enabled": rotations, "acrithis": acrithis}
+            ),
+            "discord": base.discord.model_copy(update={"rotations_channel_id": channel}),
+        }
+    )
+
+    report = config_report(settings)
+
+    on = {False: "off", True: "on"}
+    assert report.splitlines()[-2:] == [
+        f"Gift alerts: {on[alerts]}",
+        f"Weekly rotations: {on[rotations]}, {'channel set' if channel else 'no channel set'},"
+        f" Acrithis {on[acrithis]}",
+    ]
+    assert not re.search(r"\d{6,}", report)
+
+
+# --- the gift alerts and the weekly rotations ------------------------------------------------
+
+
+async def status_lines(app: App) -> dict[str, str]:
+    """/amir status, by what each line is about."""
+    report = status_report(await snapshot(app.services, app.settings))
+    return dict(line.split(": ", 1) for line in report.splitlines()[1:])
+
+
+async def both_on(make_app, tmp_path, ffmpeg_exe, *, publishing=False, **kwargs) -> App:
+    """2026-11-30, with the alerts and the rotations on."""
+    base = make_settings(tmp_path / "on", ffmpeg_exe, publishing=publishing)
+    app = await make_app(settings=switched_on(base, **kwargs))
+    app.set_today()
+    return app
+
+
+async def test_status_lists_both(make_app, tmp_path, ffmpeg_exe):
+    app = await both_on(make_app, tmp_path, ffmpeg_exe)
+    await app.poll_world()
+
+    report = status_report(await snapshot(app.services, app.settings)).splitlines()
+
+    assert report[-2:] == [
+        f"Gift alerts: 2 sets live, the first until <t:{unix(LONG_END)}:f>"
+        f" (<t:{unix(LONG_END)}:R>)",
+        f"Weekly rotations: next change <t:{unix(NEXT_CHANGE)}:f> (<t:{unix(NEXT_CHANGE)}:R>)",
+    ]
+    assert report[-3].startswith("Next cycle change: ")
+
+
+async def test_status_while_both_are_off(app):
+    app.set_today()
+    await app.poll_world()
+
+    lines = await status_lines(app)
+
+    assert lines["Gift alerts"] == "off" and lines["Weekly rotations"] == "off"
+
+
+async def test_status_before_the_first_poll(make_app, tmp_path, ffmpeg_exe):
+    lines = await status_lines(await both_on(make_app, tmp_path, ffmpeg_exe))
+
+    assert lines["Gift alerts"] == "none live"
+    assert lines["Weekly rotations"] == "next change not known yet"
+
+
+async def test_status_says_that_the_rotations_have_no_channel(make_app, tmp_path, ffmpeg_exe):
+    app = await both_on(make_app, tmp_path, ffmpeg_exe, rotations_channel_id=0)
+    await app.poll_world()
+
+    lines = await status_lines(app)
+
+    assert lines["Weekly rotations"] == "on, but no channel is set"
+    assert lines["Gift alerts"].startswith("2 sets live")
+
+
+async def test_only_sets_that_are_live_now_are_counted(make_app, tmp_path, ffmpeg_exe):
+    """By the clock, whether or not a poll has dealt with their end."""
+    app = await both_on(make_app, tmp_path, ffmpeg_exe)
+    await app.poll_world()
+
+    app.clock.advance((LONG_END - app.clock.now()).total_seconds())
+    one = (await status_lines(app))["Gift alerts"]
+    app.clock.advance((SHORT_END - app.clock.now()).total_seconds())
+
+    assert one == f"1 set live, until <t:{unix(SHORT_END)}:f> (<t:{unix(SHORT_END)}:R>)"
+    assert (await status_lines(app))["Gift alerts"] == "none live"
+
+
+async def test_the_set_that_ends_first_is_named(make_app, tmp_path, ffmpeg_exe):
+    """Two real alerts of January 2025: the month-long one started first, and ends last."""
+    app = await both_on(make_app, tmp_path, ffmpeg_exe, rotations=False)
+    untagged = TODAY / "official_alerts_2025-01_untagged.json"
+    app.fetcher.bodies[app.settings.worldstate.official_url] = untagged.read_bytes()
+    weekend_end = datetime(2025, 1, 20, 16, 0, tzinfo=UTC)
+    app.clock.advance((weekend_end - timedelta(days=1) - app.clock.now()).total_seconds())
+    await app.poll_world()
+
+    lines = await status_lines(app)
+
+    assert lines["Gift alerts"].startswith(
+        f"2 sets live, the first until <t:{unix(weekend_end)}:f>"
+    )
+
+
+async def test_sets_held_in_the_last_week_are_counted(make_app, tmp_path, ffmpeg_exe):
+    """Today's two sets under one unknown tag, of which one a week may be posted (injected)."""
+    base = switched_on(make_settings(tmp_path / "on", ffmpeg_exe, publishing=False))
+    alerts = base.alerts.model_copy(update={"unknown_weekly_sets": 1})
+    app = await make_app(settings=base.model_copy(update={"alerts": alerts}))
+    app.set_today()
+    url = app.settings.worldstate.official_url
+    doc = json.loads(app.fetcher.bodies[url])
+    for entry in doc["Alerts"]:
+        entry["Tag"] = "TauSteelEssenceAlert"
+    app.fetcher.bodies[url] = json.dumps(doc).encode()
+    await app.poll_world()
+
+    held = (await status_lines(app))["Gift alerts"]
+    app.clock.advance(timedelta(days=7).total_seconds())
+    week_on = (await status_lines(app))["Gift alerts"]
+    app.clock.advance(1)
+
+    assert held == f"1 set live, until <t:{unix(LONG_END)}:f> (<t:{unix(LONG_END)}:R>), 1 held"
+    assert week_on == "none live, 1 held"
+    assert (await status_lines(app))["Gift alerts"] == "none live"
+
+
+async def test_a_set_gone_from_the_feed_early_is_not_live(make_app, tmp_path, ffmpeg_exe):
+    """No real feed has shown a set vanish early (injected fault)."""
+    app = await both_on(make_app, tmp_path, ffmpeg_exe)
+    await app.poll_world()
+    url = app.settings.worldstate.official_url
+    doc = json.loads(app.fetcher.bodies[url])
+    doc["Alerts"] = doc["Alerts"][:2]
+    app.fetcher.bodies[url] = json.dumps(doc).encode()
+
+    await app.poll_world()
+
+    assert (await status_lines(app))["Gift alerts"].startswith(
+        f"1 set live, until <t:{unix(LONG_END)}:f>"
+    )
+
+
+async def test_a_change_that_has_passed_is_not_the_next_one(make_app, tmp_path, ffmpeg_exe):
+    """The feed lags behind the change, or cannot be read."""
+    app = await both_on(make_app, tmp_path, ffmpeg_exe)
+    await app.poll_world()
+
+    app.clock.advance((NEXT_CHANGE - app.clock.now()).total_seconds() - 1)
+    before = (await status_lines(app))["Weekly rotations"]
+    app.clock.advance(1)
+
+    assert before.startswith(f"next change <t:{unix(NEXT_CHANGE)}:f>")
+    assert (await status_lines(app))["Weekly rotations"] == "next change not known yet"
+
+
+async def test_a_week_that_has_not_begun_changes_when_it_begins(make_app, tmp_path, ffmpeg_exe):
+    """The only week listed is the next one: no real feed has shown that (injected fault)."""
+    app = await both_on(make_app, tmp_path, ffmpeg_exe)
+    url = app.settings.worldstate.official_url
+    doc = json.loads(app.fetcher.bodies[url])
+    [week] = doc["EndlessXpSchedule"]
+    for edge in ("Activation", "Expiry"):
+        moved = int(week[edge]["$date"]["$numberLong"]) + 7 * 24 * 3600 * 1000
+        week[edge]["$date"]["$numberLong"] = str(moved)
+    app.fetcher.bodies[url] = json.dumps(doc).encode()
+    await app.poll_world()
+
+    lines = await status_lines(app)
+
+    assert lines["Weekly rotations"].startswith(f"next change <t:{unix(NEXT_CHANGE)}:f>")
+
+
+async def outbox_lines(app: App) -> tuple[str, str, str]:
+    """The outbox as /amir status, /amir news status and /amir health show it."""
+    view = await snapshot(app.services, app.settings)
+    return tuple(
+        next(line for line in report(view).splitlines() if line.startswith("Outbox: "))
+        for report in (status_report, news_status_report, health_report)
+    )
+
+
+async def test_retried_posts_do_not_look_broken(make_app, tmp_path, ffmpeg_exe, monkeypatch):
+    """Discord is down for over an hour: all three posts fail, and are queued again."""
+    app = await both_on(make_app, tmp_path, ffmpeg_exe, publishing=True)
+    real_send, down = app.sender.send, True
+
+    async def send(channel, **kwargs):
+        if down and channel is not ChannelKey.CYCLES:
+            raise TransientPublishError("503")
+        return await real_send(channel, **kwargs)
+
+    monkeypatch.setattr(app.sender, "send", send)
+    await app.poll_world()
+    outbox = OutboxRepo(app.db)
+    while (await outbox.counts_by_status())["failed"] < 3:
+        app.clock.advance(30)
+        await app.services.outbox.drain_once()
+    failed = "Outbox: 0 pending, 0 sending, 0 sent, 0 previewed, 3 failed"
+    assert await outbox_lines(app) == (failed, failed, "Outbox: 3 failed, 0 pending")
+
+    await app.poll_world()  # each is looked for, and queued again
+    waiting = "Outbox: 3 pending, 0 sending, 0 sent, 0 previewed, 0 failed, 3 retried"
+    assert await outbox_lines(app) == (
+        waiting,
+        waiting,
+        "Outbox: 0 failed, 3 pending, 3 retried",
+    )
+    down = False
+    await app.services.outbox.drain_once()
+    sent = "Outbox: 0 pending, 0 sending, 3 sent, 0 previewed, 0 failed, 3 retried"
+    assert await outbox_lines(app) == (sent, sent, "Outbox: 0 failed, 0 pending, 3 retried")
+
+
+async def test_only_a_failed_row_with_a_later_one_of_its_post_counts_as_retried(app):
+    """The last attempt counts as what it is, and so does every other kind of post."""
+    outbox = OutboxRepo(app.db, app.clock)
+    payload = {"cards": [], "text": None, "role_ping_id": None}
+    long, short = "alert:LotusGift:1794855600:1796065200", "alert::1738339200:1738598400"
+    rows = [
+        ("alert", f"{long}:first", "failed"),  # retried
+        ("alert", f"{short}:first", "failed"),  # another set's, and its last
+        ("alert", f"{long}:retry1", "failed"),  # retried
+        ("alert", f"{long}:retry2", "sent"),
+        ("alert", f"{long}:call", "failed"),  # retried
+        ("alert", f"{long}:callretry1", "failed"),  # the call's last
+        ("rotations", "rotations:1792368000", "sent"),
+        ("rotations", "rotations:1792972800", "failed"),  # retried
+        ("rotations", "rotations:1792972800:retry1", "pending"),
+        # Nothing queues a post again once it is sent; if it did, that is no failed try.
+        ("rotations", "rotations:1791763200", "failed"),  # retried
+        ("rotations", "rotations:1791763200:retry1", "sent"),
+        ("rotations", "rotations:1791763200:retry2", "pending"),
+        ("news", "news:forum:1", "failed"),
+        ("news", "news:forum:2", "failed"),
+    ]
+    for kind, key, status in rows:
+        await outbox.enqueue(kind, key, ChannelKey.NEWS, payload)
+        row_id = (await outbox.get_by_key(key)).id
+        if status == "failed":
+            await outbox.mark_failed(row_id, "503")
+        elif status == "sent":
+            await outbox.mark_sent(row_id, 1)
+
+    view = await snapshot(app.services, app.settings)
+
+    assert view.outbox_retried == 5
+    assert dict(view.outbox) == {
+        "pending": 2,
+        "sending": 0,
+        "sent": 3,
+        "previewed": 0,
+        "failed": 4,
+    }
+
+
+async def test_a_damaged_gift_set_is_not_known_and_costs_the_rest_nothing(
+    make_app, tmp_path, ffmpeg_exe
+):
+    """An injected fault: a stored end that is no time at all."""
+    app = await both_on(make_app, tmp_path, ffmpeg_exe)
+    await app.poll_world()
+    async with app.services.db.transaction() as conn:
+        await conn.execute("UPDATE alert_sets SET expiry = 'garbage' WHERE rowid = 1")
+
+    lines = await status_lines(app)
+
+    assert lines["Gift alerts"] == "not known"
+    assert lines["Weekly rotations"].startswith("next change")

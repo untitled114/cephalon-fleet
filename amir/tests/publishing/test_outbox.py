@@ -655,3 +655,112 @@ async def test_counts_by_status(repo) -> None:
 
     assert list(counts) == list(statuses)  # every status, in lifecycle order
     assert counts == {**dict.fromkeys(statuses, 0), "pending": 1, "previewed": 1}
+
+
+async def test_pending_lists_one_kind_oldest_first(repo, clock) -> None:
+    await repo.enqueue("alert", "alert:b", ChannelKey.NEWS, PAYLOAD)
+    await repo.enqueue("news", KEY, ChannelKey.NEWS, PAYLOAD)
+    await repo.enqueue("alert", "alert:a", ChannelKey.NEWS, PAYLOAD)
+    await repo.enqueue("alert", "alert:c", ChannelKey.NEWS, PAYLOAD)
+    claimed = await repo.get_by_key("alert:c")
+    await repo.mark_sending(claimed.id)
+    backing_off = await repo.get_by_key("alert:b")
+    await repo.mark_retry(backing_off.id, "503", clock.now() + timedelta(hours=1))
+
+    assert [row.dedup_key for row in await repo.pending("alert")] == ["alert:b", "alert:a"]
+
+
+async def test_starting_with_finds_every_row_of_a_prefix(repo) -> None:
+    for key in ("alert:x:1:first", "alert:x:1:retry1", "alert:x:12:first", "alert:X:1:first"):
+        await repo.enqueue("alert", key, ChannelKey.NEWS, PAYLOAD)
+    await repo.enqueue("alert", "alert:x:1:call", ChannelKey.NEWS, PAYLOAD)
+
+    rows = await repo.starting_with("alert:x:1:")
+
+    assert [row.dedup_key for row in rows] == [
+        "alert:x:1:first",
+        "alert:x:1:retry1",
+        "alert:x:1:call",
+    ]
+    assert await repo.starting_with("alert:%") == []  # a prefix is text, never a pattern
+
+
+async def test_fail_pending_settles_only_pending_rows(repo, clock) -> None:
+    keys = ["alert:pending", "alert:sending", "alert:sent", "alert:previewed", "alert:other"]
+    for key in keys:
+        await repo.enqueue("alert", key, ChannelKey.NEWS, PAYLOAD)
+    ids = {key: (await repo.get_by_key(key)).id for key in keys}
+    await repo.mark_sending(ids["alert:sending"])
+    await repo.mark_sent(ids["alert:sent"], 5)
+    await repo.claim_previewed(ids["alert:previewed"])
+    clock.advance(60)
+
+    assert await repo.fail_pending([*keys[:4], "alert:unknown"], "too late") == 1
+
+    failed = await repo.get_by_key("alert:pending")
+    assert (failed.status, failed.last_error) == ("failed", "too late")
+    assert failed.updated_at == clock.now()
+    assert [(await repo.get_by_key(key)).status for key in keys] == [
+        "failed",
+        "sending",
+        "sent",
+        "previewed",
+        "pending",
+    ]
+    assert await repo.fail_pending([], "too late") == 0
+
+
+async def test_fail_all_pending_settles_the_pending_rows_of_one_kind(repo, clock) -> None:
+    keys = ["alert:1", "alert:2", "alert:sending", "alert:sent", "alert:previewed"]
+    for key in keys:
+        await repo.enqueue("alert", key, ChannelKey.NEWS, PAYLOAD)
+    await repo.enqueue("rotations", "rotations:1", ChannelKey.ROTATIONS, PAYLOAD)
+    ids = {key: (await repo.get_by_key(key)).id for key in keys}
+    await repo.mark_retry(ids["alert:2"], "503", clock.now() + timedelta(hours=1))
+    await repo.mark_sending(ids["alert:sending"])
+    await repo.mark_sent(ids["alert:sent"], 5)
+    await repo.claim_previewed(ids["alert:previewed"])
+    clock.advance(60)
+
+    assert await repo.fail_all_pending("alert", "off") == 2
+
+    for key in keys[:2]:
+        row = await repo.get_by_key(key)
+        assert (row.status, row.last_error, row.updated_at) == ("failed", "off", clock.now())
+    assert await repo.statuses("alert") == [
+        ("alert:1", "failed"),
+        ("alert:2", "failed"),
+        ("alert:sending", "sending"),
+        ("alert:sent", "sent"),
+        ("alert:previewed", "previewed"),
+    ]
+    assert await repo.statuses("rotations") == [("rotations:1", "pending")]
+    assert await repo.fail_all_pending("alert", "off") == 0
+    assert await repo.statuses("baro") == []
+
+
+async def test_a_failed_row_found_in_the_channel_is_sent_as_of_its_last_attempt(
+    repo, clock
+) -> None:
+    keys = ["alert:failed", "alert:pending", "alert:sending", "alert:previewed"]
+    for key in keys:
+        await repo.enqueue("alert", key, ChannelKey.NEWS, PAYLOAD)
+    ids = {key: (await repo.get_by_key(key)).id for key in keys}
+    await repo.mark_sending(ids["alert:sending"])
+    await repo.claim_previewed(ids["alert:previewed"])
+    clock.advance(60)
+    await repo.mark_failed(ids["alert:failed"], "503")
+    failed = await repo.get_by_key("alert:failed")
+    clock.advance(3600)
+
+    for key in keys:
+        assert await repo.settle_found(ids[key], 77) is (key == "alert:failed")
+
+    sent = await repo.get_by_key("alert:failed")
+    assert (sent.status, sent.message_id) == ("sent", 77)
+    assert sent.updated_at == failed.updated_at
+    assert [(await repo.get_by_key(key)).status for key in keys[1:]] == [
+        "pending",
+        "sending",
+        "previewed",
+    ]

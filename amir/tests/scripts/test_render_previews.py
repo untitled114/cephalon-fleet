@@ -316,3 +316,168 @@ async def test_from_db_keeps_news_and_baro_after_many_cycle_rows(rp, db, clock, 
     section = html.unescape(out.read_text(encoding="utf-8")).split("#news")[1].split("#cycles")[0]
     assert "Iceblade of Narin: The Icebind: Hotfix 44.1.3" in section
     assert "Baro Ki'Teer is expected" in section
+
+
+# ---------------------------------------------------------------- the cards of 0.2.0
+
+
+@pytest.fixture(scope="module")
+def fresh(rp):
+    cards, nows, captions = rp.build_new_cards()
+    steam = rp.build_steam_comparison()
+    return {**cards, **steam[0]}, {**nows, **steam[1]}, {**captions, **steam[2]}
+
+
+@pytest.fixture(scope="module")
+def fresh_text(rp, fresh):
+    cards, nows, captions = fresh
+    page = rp.render(
+        cards, {}, now=rp.PREVIEW_NOW, nows_by_section=nows, captions_by_section=captions
+    )
+    return html.unescape(page)
+
+
+def test_every_new_card_has_a_caption_and_its_own_moment(fresh):
+    cards, nows, captions = fresh
+    for name, shown in cards.items():
+        assert len(nows[name]) == len(captions[name]) == len(shown), name
+        assert all(c for c in captions[name])
+
+
+def test_duviri_shows_all_five_moods(fresh, fresh_text):
+    cards, *_ = fresh
+    lines = [c["description"] for c in cards["Duviri"]]
+    for mood in ("Joy", "Anger", "Envy", "Sorrow", "Fear"):
+        assert sum(f"Duviri is in **{mood}**" in d for d in lines) == 1
+    assert "<strong>Fear</strong>. I shall be indoors" in fresh_text
+
+
+def test_rotations_with_and_without_teshin_and_with_acrithis(fresh):
+    cards, *_ = fresh
+    without, with_teshin, with_acrithis = cards["This week's rotations"]
+    assert with_acrithis["fields"][:-1] == with_teshin["fields"]
+    assert with_acrithis["fields"][-1]["name"] == "Acrithis (reported by players)"
+    assert with_acrithis["fields"][-1]["value"].startswith("Exilus Warframe Adapter\n")
+    assert [f["name"] for f in without["fields"]] == ["Circuit", "Steel Path Circuit"]
+    assert [f["name"] for f in with_teshin["fields"]][-1] == "Teshin's Steel Path reward"
+    assert "Excalibur" in with_teshin["fields"][0]["value"]
+
+
+def test_nyx_set_first_call_and_ended(fresh):
+    cards, *_ = fresh
+    first, call, ended, call_ended = cards["Gift alerts: the four-gift Nyx set"]
+    assert first["title"] == "From the Lotus"
+    assert call["title"] == "Last call from the Lotus"
+    assert ended["title"] == "From the Lotus, now ended"
+    assert call_ended["title"] == "Last call from the Lotus, now ended"
+    for card in (first, call, ended, call_ended):
+        assert card["description"].count("Nyx") == 4
+
+
+def test_a_wholly_unfamiliar_set_shows_what_people_would_see_and_says_it_is_injected(fresh):
+    cards, _, captions = fresh
+    name = "Gift alerts: a set of wholly unfamiliar content"
+    first, call, ended, call_ended = cards[name]
+    assert first["title"] == "An alert worth your while"
+    assert call_ended["title"] == "Last call: an alert worth your while, now ended"
+    for card in (first, call, ended, call_ended):
+        assert card["description"].split("\n\n")[1] == (
+            "**Lashali Bloom**: Racket\n**2x Fornax Neuroptics Blueprint**: Convoy Defense"
+        )
+    assert all("Injected" in caption for caption in captions[name])
+
+
+def test_the_24_hour_gift_is_the_real_one(fresh):
+    cards, *_ = fresh
+    first, ended = cards["Gift alerts: a 24-hour gift"]
+    assert "Veiled Riven Cipher" in first["description"]
+    assert ended["title"].endswith("now ended")
+
+
+def test_todays_two_real_sets(fresh):
+    cards, *_ = fresh
+    one, two = cards["Gift alerts: today's two real sets"]
+    assert "Exilus Warframe Adapter" in one["description"]
+    assert "Forma" in two["description"]
+    assert one["title"] == two["title"] == "From the Lotus"  # they share no start or end
+
+
+def test_two_sets_at_once_show_the_more_title_and_say_it_is_injected(fresh):
+    cards, _, captions = fresh
+    plain, more = cards["Gift alerts: two sets live at once"]
+    assert plain["title"] == "From the Lotus" and more["title"] == "More from the Lotus"
+    assert "Injected" in captions["Gift alerts: two sets live at once"][1]
+
+
+def test_untagged_alert(fresh):
+    cards, *_ = fresh
+    (card,) = cards["Gift alerts: an untagged alert"]
+    assert card["title"] == "An alert worth your while"
+    assert "Anemic Agility" in card["description"]
+
+
+def test_a_set_that_grew_is_labelled_injected(fresh):
+    cards, _, captions = fresh
+    before, after = cards["Gift alerts: a set that grew"]
+    assert before["description"].count("Nyx") == 2 and after["description"].count("Nyx") == 4
+    assert all("Injected" in c for c in captions["Gift alerts: a set that grew"])
+
+
+def test_steam_announcement_before_and_after(fresh):
+    cards, *_ = fresh
+    old, new = cards["Steam announcement, in 0.1 and in 0.2.0"]
+    assert old["title"] == new["title"]
+    assert old["description"] != new["description"]
+    assert "\n" in new["description"] and "\n" not in old["description"]
+
+
+def test_new_cards_in_the_rendered_page_read_as_their_own_moment(rp, tmp_path):
+    out = tmp_path / "p.html"
+    assert rp.main(["--out", str(out)]) == 0
+    text = html.unescape(out.read_text(encoding="utf-8"))
+    assert "<t:" not in text and "<script" not in text
+    assert "Last call from the Lotus" in text and "More from the Lotus" in text
+    assert "in 1 day" in text  # the last call reads as 24 hours before the end
+
+
+def test_a_capture_missing_a_world_stops_the_page(rp, tmp_path):
+    # Failure injection: the real capture with one world's entry cut out.
+    import json
+    import shutil
+
+    shutil.copytree(rp.CAPTURED, tmp_path / "c")
+    path = tmp_path / "c" / "wfcd_pc_baro_present.json"
+    doc = json.loads(path.read_bytes())
+    del doc["vallisCycle"]
+    path.write_text(json.dumps(doc))
+    with pytest.raises(SystemExit, match="vallisCycle"):
+        rp.build_from_captures(captured=tmp_path / "c")
+
+
+def test_rotation_captions_state_when_each_would_post(rp, fresh):
+    cards, nows, captions = fresh
+    name = "This week's rotations"
+    without, with_teshin, with_acrithis = captions[name]
+    assert "has stood for 60 minutes" in with_acrithis
+    wait = rp.RotationsSettings().wait_minutes
+    assert f"{wait} minutes after the new week starts" in without
+    assert "a few minutes after the new week starts" in with_teshin
+    start, late = nows[name][1], nows[name][0]
+    assert late - start == timedelta(minutes=wait - 5)
+
+
+def test_a_masked_link_is_drawn_as_a_link_and_nothing_else_is(rp):
+    now = datetime(2026, 11, 30, tzinfo=UTC)
+    wiki = "From the [Warframe wiki](https://wiki.warframe.com/w/Acrithis/Current_Offerings)"
+    assert rp._markup(wiki, now) == (
+        'From the <a href="https://wiki.warframe.com/w/Acrithis/Current_Offerings">'
+        "Warframe wiki</a>"
+    )
+    left_alone = [
+        "[x](javascript:alert(1))",
+        "[x](http://a)",
+        "\\[x](https://a)",
+        '[x](https://a"b)',
+    ]
+    for text in left_alone:
+        assert "<a" not in rp._markup(text, now)

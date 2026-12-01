@@ -1,0 +1,157 @@
+{
+ "Alerts": [
+  {
+   "_id": {
+    "$oid": "67586b94b8ad1c2cd5dfa77e"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1734051600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1734670740000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode100",
+    "missionType": "MT_SURVIVAL",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/NyxSystemsBlueprint",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusGasCitySurvival",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusGasSurvival",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 10
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67586b94b8ad1c2cd5dfa780"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1734051600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1734670740000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode404",
+    "missionType": "MT_SABOTAGE",
+    "faction": "FC_OROKIN",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/NyxHelmetBlueprint",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Orokin/OrokinTowerSabotageForest",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/OrokinSquadOne",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/OrokinSabotageGrineerForest",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "vipAgent": "/Lotus/Types/Enemies/Grineer/Vip/JetpackSisters/JetpackSisters",
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67586b94b8ad1c2cd5dfa77d"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1734051600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1734670740000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode103",
+    "missionType": "MT_EXTERMINATION",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/NyxBlueprint",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerAsteroidExterminate",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerExterminateBlades",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 175
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "67586b94b8ad1c2cd5dfa77f"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1734051600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1734670740000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode172",
+    "missionType": "MT_TERRITORY",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/NyxChassisBlueprint",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipInterception",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSquadDefenseB",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 2
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  }
+ ]
+}

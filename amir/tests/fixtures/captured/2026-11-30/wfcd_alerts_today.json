@@ -1,0 +1,179 @@
+{
+ "alerts": [
+  {
+   "id": "6ae391d00626089aa60f1071",
+   "activation": "2026-11-16T19:00:00.000Z",
+   "expiry": "2026-11-30T19:00:00.000Z",
+   "mission": {
+    "description": "Tenno United Alert",
+    "node": "Cinxia (Ceres)",
+    "nodeKey": "Cinxia (Ceres)",
+    "type": "Interception",
+    "typeKey": "Interception",
+    "faction": "Grineer",
+    "factionKey": "Grineer",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
+       "type": "Exilus Warframe Adapter",
+       "key": "Exilus Warframe Adapter",
+       "count": 1
+      }
+     ],
+     "credits": 10000,
+     "thumbnail": "https://cdn.warframestat.us/img/exilus-adapter.png",
+     "color": 8925997
+    },
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "maxWaveNum": 2,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Grineer Shipyards Interception",
+    "enemySpec": "Grineer Shipyards Defense A",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "requiredItemUniqueNames": [],
+    "levelAuras": []
+   },
+   "rewardTypes": [
+    "exilus"
+   ],
+   "tag": "LotusGift"
+  },
+  {
+   "id": "6ae3922e1fd7fa768c07b109",
+   "activation": "2026-11-16T19:00:00.000Z",
+   "expiry": "2026-11-30T19:00:00.000Z",
+   "mission": {
+    "description": "Tenno United Alert",
+    "node": "Valefor (Europa)",
+    "nodeKey": "Valefor (Europa)",
+    "type": "Excavation",
+    "typeKey": "Excavation",
+    "faction": "Corpus",
+    "factionKey": "Corpus",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+       "type": "Exilus Weapon Adapter",
+       "key": "Exilus Weapon Adapter",
+       "count": 2
+      }
+     ],
+     "credits": 10000,
+     "thumbnail": "https://cdn.warframestat.us/img/exilus-adapter.png",
+     "color": 8925997
+    },
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "maxWaveNum": 5,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Corpus Ice Planet Excavation",
+    "enemySpec": "Corpus Excavation A",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "requiredItemUniqueNames": [],
+    "levelAuras": []
+   },
+   "rewardTypes": [
+    "exilus"
+   ],
+   "tag": "LotusGift"
+  },
+  {
+   "id": "6b07efcb98f2dd94c70e60d1",
+   "activation": "2026-11-27T20:00:00.000Z",
+   "expiry": "2026-11-30T20:00:00.000Z",
+   "mission": {
+    "description": "Gift From The Lotus",
+    "node": "V Prime (Venus)",
+    "nodeKey": "V Prime (Venus)",
+    "type": "Survival",
+    "typeKey": "Survival",
+    "faction": "Corpus",
+    "factionKey": "Corpus",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/Forma",
+       "type": "Forma",
+       "key": "Forma",
+       "count": 1
+      }
+     ],
+     "credits": 10000,
+     "thumbnail": "https://cdn.warframestat.us/img/forma.png",
+     "color": 11638087
+    },
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "maxWaveNum": 10,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Corpus Ship Survival Raid",
+    "enemySpec": "Corpus Ship Survival A",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "requiredItemUniqueNames": [],
+    "levelAuras": []
+   },
+   "rewardTypes": [
+    "forma"
+   ],
+   "tag": "LotusGift"
+  },
+  {
+   "id": "6b07f0276712bc27000ecd4b",
+   "activation": "2026-11-27T20:00:00.000Z",
+   "expiry": "2026-11-30T20:00:00.000Z",
+   "mission": {
+    "description": "Gift From The Lotus",
+    "node": "Horend (Deimos)",
+    "nodeKey": "Horend (Deimos)",
+    "type": "Capture",
+    "typeKey": "Capture",
+    "faction": "Infested",
+    "factionKey": "Infested",
+    "reward": {
+     "items": [],
+     "countedItems": [
+      {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+       "type": "Exilus Weapon Adapter",
+       "key": "Exilus Weapon Adapter",
+       "count": 1
+      }
+     ],
+     "credits": 10000,
+     "thumbnail": "https://cdn.warframestat.us/img/exilus-adapter.png",
+     "color": 8925997
+    },
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "nightmare": false,
+    "archwingRequired": false,
+    "isSharkwing": false,
+    "levelOverride": "Orokin Tower Derelict Capture",
+    "enemySpec": "Infested Squad D",
+    "advancedSpawners": [],
+    "requiredItems": [],
+    "requiredItemUniqueNames": [],
+    "levelAuras": []
+   },
+   "rewardTypes": [
+    "exilus"
+   ],
+   "tag": "LotusGift"
+  }
+ ]
+}

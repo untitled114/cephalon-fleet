@@ -5,29 +5,65 @@ import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from amir.alerts.service import AlertsService
 from amir.baro.service import BaroService
-from amir.config.settings import BaroSettings, CyclesSettings, WorldStateSettings
+from amir.config.settings import (
+    AlertsSettings,
+    BaroSettings,
+    CyclesSettings,
+    RotationsSettings,
+    WorldStateSettings,
+)
 from amir.cycles.service import CycleService
 from amir.net.http import FetchError, FetchResult
 from amir.publishing.cards import Card
 from amir.publishing.gate import ChannelKey, GatedWriter, SendResult
+from amir.publishing.sanitize import ZWSP
+from amir.rotations.service import RotationsService
 from amir.storage.db import Database
-from amir.storage.repos import BaroVisitRepo, CycleCardRepo, ItemNameRepo, OutboxRepo, PreviewRepo
+from amir.storage.repos import (
+    AlertSetRepo,
+    BaroVisitRepo,
+    CycleCardRepo,
+    ItemNameRepo,
+    OutboxRepo,
+    PreviewRepo,
+    RotationPostRepo,
+)
 from amir.worldstate import poller as poller_module
-from amir.worldstate.official import parse_void_trader
+from amir.worldstate.official import parse_alerts, parse_circuit, parse_void_trader
 from amir.worldstate.poller import PollSummary, WorldStatePoller
-from amir.worldstate.wfcd import parse_cycles, parse_item_names
+from amir.worldstate.wfcd import (
+    parse_alert_texts,
+    parse_cycles,
+    parse_item_names,
+    parse_steel_path,
+)
 
 OFFICIAL = "official_worldstate_baro_present.json"
 WFCD = "wfcd_pc_baro_present.json"
 ITEMS = "wfcd_items_names.json"
 
+# Both feeds as they were on 2026-11-30 at 11:50 ET: two gift sets live, the week's Circuit.
+TODAY = Path(__file__).parent.parent / "fixtures" / "captured" / "2026-11-30"
+OFFICIAL_TODAY = "official_poll.json"
+WFCD_TODAY = "wfcd_poll.json"
+NOW_TODAY = datetime(2026, 11, 30, 16, 50, 8, tzinfo=UTC)
+LONG_FIRST = "alert:LotusGift:1794855600:1796065200:first"
+SHORT_FIRST = "alert:LotusGift:1795809600:1796068800:first"
+THIS_WEEK = "rotations:1795996800"
+
 SETTINGS = WorldStateSettings()
 CYCLES = CyclesSettings()
+ON = {
+    "alerts": AlertsSettings(enabled=True),
+    "rotations": RotationsSettings(enabled=True),
+}
 
 
 def at(day: int, hour: int, minute: int, second: int = 0) -> datetime:
@@ -100,6 +136,32 @@ class SignallingCycles(CycleService):
         self.ticked.set()
 
 
+class Recording:
+    """A real service that keeps what each poll gave it. `broken` makes its ticks fail."""
+
+    broken: Exception | None = None
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.ticks: list[tuple[Any, ...]] = []
+        self.kwargs: list[dict[str, Any]] = []
+
+    async def tick(self, *args: Any, **kwargs: Any) -> None:
+        self.ticks.append(args)
+        self.kwargs.append(kwargs)
+        if self.broken is not None:
+            raise self.broken
+        await super().tick(*args, **kwargs)  # type: ignore[misc]
+
+
+class RecordingAlerts(Recording, AlertsService):
+    pass
+
+
+class RecordingRotations(Recording, RotationsService):
+    pass
+
+
 class CountingNames(ItemNameRepo):
     """The real repo, counting full reads of the cache."""
 
@@ -149,6 +211,9 @@ class Rig:
     previews: PreviewRepo
     cards: CycleCardRepo
     cycles: CycleService
+    baro: BaroService
+    alerts: RecordingAlerts
+    rotations: RecordingRotations
 
 
 def make_rig(
@@ -162,9 +227,13 @@ def make_rig(
     names: ItemNameRepo | None = None,
     cycles_class: type[CycleService] = CycleService,
     poller_class: type[WorldStatePoller] = WorldStatePoller,
+    alerts: AlertsSettings | None = None,
+    rotations: RotationsSettings | None = None,
+    has_channel: bool = True,
     **kwargs: Any,
 ) -> Rig:
-    """Real Baro and cycle services behind a disabled gate, fed by a fake fetcher."""
+    """Real services behind a disabled gate, fed by a fake fetcher. Alerts and rotations are off
+    unless their settings are given, as in the example config."""
     previews = PreviewRepo(db, clock)
     outbox = outbox or OutboxRepo(db, clock)
     writer = GatedWriter(NeverSender(), previews, enabled=False)
@@ -175,8 +244,40 @@ def make_rig(
     )
     names = names or ItemNameRepo(db)
     fetcher = fetcher or FakeFetcher(responses)
-    poller = poller_class(fetcher, settings, baro, cycles, names, clock, **kwargs)
-    return Rig(poller, fetcher, names, outbox, previews, cards, cycles)
+    alert_service = RecordingAlerts(
+        outbox, AlertSetRepo(db), writer, alerts or AlertsSettings(), clock
+    )
+    rotation_service = RecordingRotations(
+        outbox,
+        RotationPostRepo(db),
+        writer,
+        rotations or RotationsSettings(),
+        clock,
+        has_channel=has_channel,
+    )
+    poller = poller_class(
+        fetcher,
+        settings,
+        baro,
+        cycles,
+        names,
+        clock,
+        alerts=alert_service,
+        rotations=rotation_service,
+        **kwargs,
+    )
+    return Rig(
+        poller,
+        fetcher,
+        names,
+        outbox,
+        previews,
+        cards,
+        cycles,
+        baro,
+        alert_service,
+        rotation_service,
+    )
 
 
 @pytest.fixture
@@ -218,7 +319,11 @@ async def shown(cards: CycleCardRepo) -> dict[str, tuple[str | None, datetime | 
 
 
 def captured_cycles(captured) -> dict[str, tuple[str, datetime]]:
-    return {w: (s.state, s.expiry) for w, s in parse_cycles(captured(WFCD)).items()}
+    return {
+        w: (s.state, s.expiry)
+        for w, s in parse_cycles(captured(WFCD))[0].items()
+        if w in CYCLES.worlds
+    }
 
 
 # --- ItemNameRepo ----------------------------------------------------------------------------
@@ -698,7 +803,7 @@ async def test_wfcd_without_a_cycle_still_names_baro_location(
     assert summary.official_ok is True
     assert len(summary.errors) == 1
     assert summary.errors[0].startswith("wfcd cycles: WorldStateParseError")
-    assert rig.cycles.next_change_at() is None
+    assert rig.cycles.next_change_at() == at(25, 1, 42)  # the other worlds still update
     assert "Strata Relay (Earth)" in await card_text(rig.outbox, arrival_key)
 
 
@@ -843,3 +948,484 @@ async def test_last_summary_and_latest_visit_are_kept(db, clock, captured, sourc
     assert rig.poller.last_summary is second
     assert second.official_ok is False
     assert rig.poller.last_visit == parse_void_trader(captured(OFFICIAL))  # still the latest known
+
+
+async def test_a_world_missing_from_the_feed_is_listed_and_the_others_still_update(
+    db, clock, captured, sources
+):
+    doc = json.loads(captured(WFCD))
+    del doc["vallisCycle"]
+    sources[SETTINGS.wfcd_url] = ok(json.dumps(doc).encode())
+    rig = make_rig(db, clock, sources)
+
+    summary = await rig.poller.poll_once()
+
+    assert summary.wfcd_ok is False
+    assert summary.errors == ["wfcd cycles: WorldStateParseError: vallisCycle missing or malformed"]
+    shown_now = await shown(rig.cards)
+    assert shown_now["vallis"] == (None, None)
+    assert {w: v for w, v in shown_now.items() if w != "vallis"} == {
+        w: v for w, v in captured_cycles(captured).items() if w != "vallis"
+    }
+
+
+async def test_a_feed_without_duviri_is_no_error_while_duviri_is_not_configured(
+    db, clock, captured, sources
+):
+    doc = json.loads(captured(WFCD))
+    del doc["duviriCycle"]
+    sources[SETTINGS.wfcd_url] = ok(json.dumps(doc).encode())
+
+    summary = await make_rig(db, clock, sources).poller.poll_once()
+
+    assert summary.wfcd_ok is True and summary.errors == []
+
+
+# --- The gift alerts and the weekly rotations ------------------------------------------------
+
+
+def edited(result: FetchResult, change: Any) -> FetchResult:
+    """A real body with `change` made to its document (an injected fault)."""
+    doc = json.loads(result.body or b"")
+    change(doc)
+    return ok(json.dumps(doc).encode())
+
+
+def drop(key: str) -> Any:
+    return lambda doc: doc.pop(key)
+
+
+@pytest.fixture
+def today(captured) -> dict[str, FetchResult]:
+    """Both feeds of 2026-11-30, and the whole item list of 2026-10-24."""
+    return {
+        SETTINGS.official_url: ok((TODAY / OFFICIAL_TODAY).read_bytes()),
+        SETTINGS.wfcd_url: ok((TODAY / WFCD_TODAY).read_bytes()),
+        SETTINGS.items_url: ok(captured(ITEMS)),
+    }
+
+
+@pytest.fixture
+def today_clock(make_clock):
+    return make_clock(NOW_TODAY)
+
+
+async def test_a_poll_feeds_the_alerts_and_the_rotations(db, today_clock, today):
+    rig = make_rig(db, today_clock, today, **ON)
+
+    summary = await rig.poller.poll_once()
+
+    assert summary == PollSummary(True, True, True, [])
+    assert await outbox_keys(db) == [LONG_FIRST, SHORT_FIRST, THIS_WEEK]
+    official, wfcd = today[SETTINGS.official_url].body, today[SETTINGS.wfcd_url].body
+    ((alerts, texts, index),) = rig.alerts.ticks
+    assert alerts == parse_alerts(official).alerts and len(alerts) == 4
+    assert texts == parse_alert_texts(wfcd) and len(texts) == 4
+    ((circuit, steel, same_index),) = rig.rotations.ticks
+    assert circuit == parse_circuit(official, NOW_TODAY) is not None
+    assert steel == parse_steel_path(wfcd) is not None
+    assert same_index is index
+    # The community feed's place, and the item list's names.
+    assert "V Prime (Venus)" in await card_text(rig.outbox, SHORT_FIRST)
+    row = await rig.outbox.get_by_key(THIS_WEEK)
+    assert Card.from_dict(row.payload["cards"][0]).fields[1].value == (
+        "Torid, Dual Toxocyst, Dual Ichor, Miter, Atomos"
+    )
+
+
+async def test_the_next_polls_queue_nothing_more(db, today_clock, today):
+    rig = make_rig(db, today_clock, today, **ON)
+    for _ in range(3):
+        await rig.poller.poll_once()
+        today_clock.advance(300)
+
+    again = make_rig(db, today_clock, today, **ON)  # after a restart
+    await again.poller.poll_once()
+
+    assert await outbox_keys(db) == [LONG_FIRST, SHORT_FIRST, THIS_WEEK]
+
+
+async def test_switched_off_a_poll_queues_nothing_and_reads_none_of_it(db, today_clock, today):
+    """Nothing the two would read is an error, or costs a read of the names, while they are off
+    (parts taken out of real feeds: injected faults)."""
+    for url, keys in (
+        (SETTINGS.official_url, ("Alerts", "EndlessXpSchedule", "VoidTraders")),
+        (SETTINGS.wfcd_url, ("alerts", "steelPath")),
+    ):
+        for key in keys:
+            today[url] = edited(today[url], drop(key))
+    today[SETTINGS.official_url] = edited(
+        today[SETTINGS.official_url], lambda doc: doc.update(VoidTraders=[])
+    )
+    names = CountingNames(db)
+    await names.replace_all({"/Lotus/A": "A"}, NOW_TODAY)
+    rig = make_rig(db, today_clock, today, names=names)
+
+    summary = await rig.poller.poll_once()
+
+    assert summary == PollSummary(True, True, False, [])
+    assert await outbox_keys(db) == []
+    assert rig.alerts.ticks == [] and rig.rotations.ticks == []
+    assert names.reads == 0
+    assert rig.poller.last_circuit is None
+
+
+async def test_each_is_switched_on_alone(db, today_clock, today):
+    await make_rig(db, today_clock, today, alerts=ON["alerts"]).poller.poll_once()
+    assert await outbox_keys(db) == [LONG_FIRST, SHORT_FIRST]
+
+    await make_rig(db, today_clock, today, rotations=ON["rotations"]).poller.poll_once()
+    assert await outbox_keys(db) == [LONG_FIRST, SHORT_FIRST, THIS_WEEK]
+
+
+async def test_without_a_channel_the_rotations_are_not_read(db, today_clock, today):
+    rig = make_rig(db, today_clock, today, rotations=ON["rotations"], has_channel=False)
+
+    await rig.poller.poll_once()
+
+    assert await outbox_keys(db) == [] and rig.rotations.ticks == []
+
+
+@pytest.mark.parametrize("cached", [False, True])
+async def test_they_are_fed_last(db, clock, sources, real_names, arrival_key, monkeypatch, cached):
+    """After both feeds, the cycles, Baro and the item names, whichever way those are fetched;
+    real feeds with Baro present and three event alerts, which are nobody's business."""
+    order: list[str] = []
+
+    class Ordered(FakeFetcher):
+        async def fetch(self, url: str, **kwargs: Any) -> FetchResult:
+            await asyncio.sleep(0.01)
+            order.append(url)
+            return await super().fetch(url, **kwargs)
+
+    rig = make_rig(db, clock, {}, fetcher=Ordered(sources), **ON)
+    if cached:
+        await rig.names.replace_all(real_names, clock.now() - timedelta(hours=25))
+    for name in ("cycles", "baro", "alerts", "rotations"):
+        service = getattr(rig, name)
+
+        def tick(*args: Any, _name: str = name, _real: Any = service.tick, **kwargs: Any) -> Any:
+            order.append(_name)
+            return _real(*args, **kwargs)
+
+        monkeypatch.setattr(service, "tick", tick)
+
+    assert (await rig.poller.poll_once()).errors == []
+
+    feeds = {SETTINGS.official_url, SETTINGS.wfcd_url}
+    items = SETTINGS.items_url
+    last = ["baro", items] if cached else [items, "baro"]
+    assert [entry for entry in order if entry not in feeds] == [
+        "cycles",
+        *last,
+        "alerts",
+        "rotations",
+    ]
+    assert max(order.index(url) for url in feeds) < order.index("alerts")
+    assert await outbox_keys(db) == [arrival_key, "rotations:1792368000"]
+
+
+async def test_alerts_run_after_the_item_names_exist(db, today_clock, today):
+    """The first poll of all, with the community feed down: the place comes from the item list."""
+    today[SETTINGS.wfcd_url] = FetchError("network")
+    rig = make_rig(db, today_clock, today, **ON)
+    assert await rig.names.fetched_at() is None
+
+    await rig.poller.poll_once()
+
+    assert "**Forma**: Survival, V Prime\n" in await card_text(rig.outbox, SHORT_FIRST)
+    ((_, texts, _),) = rig.alerts.ticks
+    ((_, steel, _),) = rig.rotations.ticks
+    assert texts == {} and steel is None
+
+
+async def test_the_first_fill_is_waited_for_by_both(db, today_clock, today):
+    fetcher = StalledItemsFetcher(today)
+    rig = make_rig(db, today_clock, {}, fetcher=fetcher, **ON)
+
+    poll = asyncio.create_task(rig.poller.poll_once())
+    await asyncio.wait_for(fetcher.items_started.wait(), timeout=5)
+
+    assert rig.alerts.ticks == [] and rig.rotations.ticks == []
+    poll.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await poll
+
+
+async def test_the_index_is_built_for_them_even_without_the_official_feed(
+    db, today_clock, today, real_names
+):
+    """Baro is not fed then, so nobody has built it yet."""
+    today[SETTINGS.official_url] = FetchError("http", 503)
+    names = CountingNames(db)
+    await names.replace_all(real_names, NOW_TODAY)
+    rig = make_rig(db, today_clock, today, names=names, **ON)
+
+    await rig.poller.poll_once()
+    await rig.poller.poll_once()
+
+    assert names.reads == 1
+    ((alerts, _, index), _) = rig.alerts.ticks
+    assert alerts is None
+    assert index.resolve_joined("DualToxocyst") == "Dual Toxocyst"
+    assert [circuit for circuit, _, _ in rig.rotations.ticks] == [None, None]
+
+
+async def test_a_failing_alerts_tick_never_stops_the_poll(
+    db, clock, captured, sources, arrival_key, caplog
+):
+    rig = make_rig(db, clock, sources, **ON)
+    rig.alerts.broken = RuntimeError("alerts bug")
+
+    with caplog.at_level(logging.ERROR, logger="amir.worldstate.poller"):
+        summary = await rig.poller.poll_once()
+
+    assert summary == PollSummary(True, True, True, ["alerts: RuntimeError: alerts bug"])
+    assert rig.poller.last_summary is summary
+    assert any("alerts bug" in r.getMessage() for r in caplog.records)
+    assert await shown(rig.cards) == captured_cycles(captured)
+    assert await outbox_keys(db) == [arrival_key, "rotations:1792368000"]
+
+
+async def test_a_failing_rotations_tick_never_stops_the_poll(db, today_clock, today):
+    rig = make_rig(db, today_clock, today, **ON)
+    rig.rotations.broken = sqlite3.OperationalError("disk I/O error")
+
+    summary = await rig.poller.poll_once()
+
+    assert summary == PollSummary(True, True, True, ["rotations: OperationalError: disk I/O error"])
+    assert await outbox_keys(db) == [LONG_FIRST, SHORT_FIRST]
+
+
+async def test_names_that_cannot_be_read_are_an_error_of_each(db, today_clock, today, real_names):
+    class BrokenNames(ItemNameRepo):
+        async def all(self) -> dict[str, str]:
+            raise sqlite3.OperationalError("disk I/O error")
+
+    names = BrokenNames(db)
+    await names.replace_all(real_names, NOW_TODAY)
+    rig = make_rig(db, today_clock, today, names=names, **ON)
+
+    summary = await rig.poller.poll_once()
+
+    assert [e.split(":")[0] for e in summary.errors] == ["baro", "alerts", "rotations"]
+    assert await outbox_keys(db) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [FetchError("http", 503), ok(b""), ok(b"<html>"), ok(b'{"Alerts": [')],
+    ids=["unreachable", "empty", "not JSON", "cut off"],
+)
+async def test_both_know_the_official_feed_could_not_be_read(db, today_clock, today, body):
+    rig = make_rig(db, today_clock, today, **ON)
+    await rig.poller.poll_once()
+    stored = await AlertSetRepo(db).open()
+    rig.fetcher.responses[SETTINGS.official_url] = body
+
+    summary = await rig.poller.poll_once()
+
+    assert summary.official_ok is False and summary.errors[0].startswith("official")
+    assert rig.alerts.ticks[1][0] is None  # not (): that would be a feed without alerts
+    assert rig.rotations.ticks[1][0] is None
+    assert len(rig.alerts.ticks[1][1]) == 4 and rig.rotations.ticks[1][1] is not None
+    assert (
+        [s.listed for s in stored]
+        == [True, True]
+        == [s.listed for s in await AlertSetRepo(db).open()]
+    )
+
+
+@pytest.mark.parametrize(
+    "key,error,keys",
+    [
+        ("Alerts", "official alerts", [THIS_WEEK]),
+        ("EndlessXpSchedule", "official circuit", [LONG_FIRST, SHORT_FIRST]),
+        ("VoidTraders", "official", [LONG_FIRST, SHORT_FIRST, THIS_WEEK]),
+    ],
+)
+async def test_one_part_of_the_official_feed_never_takes_the_others_with_it(
+    db, today_clock, today, key, error, keys
+):
+    today[SETTINGS.official_url] = edited(today[SETTINGS.official_url], drop(key))
+    rig = make_rig(db, today_clock, today, **ON)
+
+    summary = await rig.poller.poll_once()
+
+    assert summary.official_ok is False and summary.wfcd_ok is True
+    assert summary.errors == [f"{error}: WorldStateParseError: {key} missing"]
+    assert await outbox_keys(db) == keys
+    assert (rig.alerts.ticks[0][0] is None) is (key == "Alerts")
+    assert (rig.rotations.ticks[0][0] is None) is (key == "EndlessXpSchedule")
+    assert (rig.poller.last_visit is None) is (key == "VoidTraders")
+
+
+async def test_an_official_feed_without_alerts_is_not_an_unreadable_one(db, today_clock, today):
+    """As the feed was on 2026-11-30 once both sets had ended: an empty list."""
+    today[SETTINGS.official_url] = edited(
+        today[SETTINGS.official_url], lambda doc: doc.update(Alerts=[])
+    )
+    rig = make_rig(db, today_clock, today, **ON)
+
+    assert (await rig.poller.poll_once()).errors == []
+
+    assert rig.alerts.ticks[0][0] == ()
+
+
+@pytest.mark.parametrize(
+    "change,error",
+    [
+        (drop("alerts"), "wfcd alerts: WorldStateParseError: alerts missing"),
+        (
+            lambda doc: doc["steelPath"].pop("currentReward"),
+            "wfcd steel path: WorldStateParseError: malformed steelPath",
+        ),
+    ],
+)
+async def test_one_part_of_the_community_feed_never_takes_the_others_with_it(
+    db, today_clock, today, change, error
+):
+    today[SETTINGS.wfcd_url] = edited(today[SETTINGS.wfcd_url], change)
+    rig = make_rig(db, today_clock, today, **ON)
+
+    summary = await rig.poller.poll_once()
+
+    assert summary == PollSummary(True, False, True, [error])
+    assert await outbox_keys(db) == [LONG_FIRST, SHORT_FIRST, THIS_WEEK]
+    missing = error.split(":")[0]
+    assert (rig.alerts.ticks[0][1] == {}) is (missing == "wfcd alerts")
+    assert (rig.rotations.ticks[0][1] is None) is (missing == "wfcd steel path")
+    assert (await shown(rig.cards))["cetus"][0] == "night"
+
+
+def bad_entries(*ids: str) -> Any:
+    """Real alerts behind copies of one that has lost its end (an injected fault)."""
+
+    def change(doc: dict[str, Any]) -> None:
+        broken = []
+        for one in ids:
+            entry = json.loads(json.dumps(doc["Alerts"][0]))
+            entry["_id"]["$oid"] = one
+            del entry["Expiry"]
+            broken.append(entry)
+        doc["Alerts"] = broken + doc["Alerts"]
+
+    return change
+
+
+@pytest.mark.parametrize("count,more", [(1, None), (3, None), (4, 1), (9, 6)])
+async def test_skipped_alerts_are_listed_among_the_errors(
+    db, today_clock, today, caplog, count, more
+):
+    """No real alert was ever malformed (injected fault)."""
+    today[SETTINGS.official_url] = edited(
+        today[SETTINGS.official_url], bad_entries(*(f"bad{n}" for n in range(count)))
+    )
+    rig = make_rig(db, today_clock, today, **ON)
+
+    with caplog.at_level(logging.WARNING, logger="amir.worldstate.poller"):
+        summary = await rig.poller.poll_once()
+
+    expected = [
+        f"official alerts: WorldStateParseError: skipped bad{n}: no Expiry"
+        for n in range(min(count, 3))
+    ]
+    if more is not None:
+        expected.append(f"official alerts: WorldStateParseError: and {more} more skipped")
+    assert summary == PollSummary(False, True, True, expected)
+    assert len([r for r in caplog.records if "official alerts" in r.getMessage()]) == len(expected)
+    # The rest of the list is as good as ever.
+    assert await outbox_keys(db) == [LONG_FIRST, SHORT_FIRST, THIS_WEEK]
+
+
+def without_expiry(doc: dict[str, Any]) -> None:
+    for entry in doc["Alerts"]:
+        del entry["Expiry"]
+
+
+async def test_alerts_read_only_in_part_are_never_taken_for_the_whole_feed(db, today_clock, today):
+    """Today's feed with the end gone from all four alerts (an injected fault): nothing
+    could be read, which is not a feed that lists nothing."""
+    rig = make_rig(db, today_clock, today, **ON)
+    await rig.poller.poll_once()
+    rig.fetcher.responses[SETTINGS.official_url] = edited(
+        today[SETTINGS.official_url], without_expiry
+    )
+    today_clock.advance(300)
+
+    summary = await rig.poller.poll_once()
+
+    assert summary.official_ok is False
+    assert rig.alerts.kwargs[0] == {"whole": True}
+    assert rig.alerts.ticks[1][0] == () and rig.alerts.kwargs[1] == {"whole": False}
+    assert [s.listed for s in await AlertSetRepo(db).open()] == [True, True]
+
+
+async def test_a_hostile_skipped_alert_is_bounded_and_pings_nobody(db, today_clock, today):
+    """No real id was anything but 24 hex digits (injected fault)."""
+    today[SETTINGS.official_url] = edited(
+        today[SETTINGS.official_url],
+        bad_entries("x" * 5000, "@everyone <@1>\nERROR forged line", "\u2028 a"),
+    )
+    rig = make_rig(db, today_clock, today, **ON)
+
+    errors = (await rig.poller.poll_once()).errors
+
+    assert len(errors) == 3
+    prefix = "official alerts: WorldStateParseError: skipped "
+    texts = [error.removeprefix(prefix) for error in errors]
+    assert len(texts[0]) == 120 and texts[0].endswith("…")
+    assert texts[1:] == [
+        f"@{ZWSP}everyone <{ZWSP}@1> ERROR forged line: no Expiry",
+        "a: no Expiry",
+    ]
+
+
+async def test_skipped_alerts_do_not_matter_while_alerts_are_off(db, today_clock, today):
+    today[SETTINGS.official_url] = edited(today[SETTINGS.official_url], bad_entries("bad"))
+
+    summary = await make_rig(db, today_clock, today).poller.poll_once()
+
+    assert summary == PollSummary(True, True, True, [])
+
+
+async def test_the_last_circuit_is_kept(db, today_clock, today):
+    rig = make_rig(db, today_clock, today, **ON)
+    assert rig.poller.last_circuit is None
+
+    await rig.poller.poll_once()
+    week = parse_circuit(today[SETTINGS.official_url].body, NOW_TODAY)
+    assert rig.poller.last_circuit == week is not None
+
+    rig.fetcher.responses[SETTINGS.official_url] = FetchError("http", 503)
+    await rig.poller.poll_once()
+    assert rig.poller.last_circuit == week  # still the latest known
+
+    rig.fetcher.responses[SETTINGS.official_url] = edited(
+        today[SETTINGS.official_url], lambda doc: doc.update(EndlessXpSchedule=[])
+    )
+    assert (await rig.poller.poll_once()).errors == []
+    assert rig.poller.last_circuit == week and rig.rotations.ticks[-1][0] is None
+
+
+async def test_whole_real_feeds_of_two_more_days_have_nothing_to_skip(
+    db, clock, make_clock, captured, sources
+):
+    """Their three event alerts are read, and are in no post."""
+    rig = make_rig(db, clock, sources, **ON)
+    summary = await rig.poller.poll_once()
+    assert summary.errors == [] and len(rig.alerts.ticks[0][0]) == 3
+
+    later = TODAY.parent / "2026-10-26"
+    rig.fetcher.responses |= {
+        SETTINGS.official_url: ok((later / "official_worldstate.json").read_bytes()),
+        SETTINGS.wfcd_url: ok((later / "wfcd_pc.json").read_bytes()),
+    }
+    clock.advance((datetime(2026, 10, 26, 17, 27, tzinfo=UTC) - clock.now()).total_seconds())
+    summary = await rig.poller.poll_once()
+
+    assert summary.errors == [] and len(rig.alerts.ticks[1][0]) == 3
+    assert [key for key in await outbox_keys(db) if not key.startswith("baro:")] == [
+        "rotations:1792368000",
+        "rotations:1792972800",
+    ]

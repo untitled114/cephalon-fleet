@@ -10,6 +10,7 @@ import asyncio
 import re
 from collections.abc import Awaitable, Callable, Collection, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,7 @@ VOICE_ID = 3001
 NEWS_ID = 3002
 CYCLES_ID = 3003
 VOICE_LOG_ID = 3004
+ROTATIONS_ID = 3007
 PREDECESSOR_ID = 3005  # another voice channel Amir may follow people into
 AFK_ID = 3006  # the server's AFK channel: logged, never one he sits in
 MEMBER_ID = 4001
@@ -42,6 +44,11 @@ STEAM_CAPTURE = "steam_getnewsforapp_announcements.json"
 OFFICIAL_CAPTURE = "official_worldstate_baro_present.json"
 WFCD_CAPTURE = "wfcd_pc_baro_present.json"
 ITEMS_CAPTURE = "wfcd_items_names.json"
+# Both feeds as they were on 2026-11-30 at 11:50 ET: two gift sets live, the week's Circuit.
+TODAY = Path(__file__).resolve().parents[1] / "fixtures" / "captured" / "2026-11-30"
+OFFICIAL_TODAY = TODAY / "official_poll.json"
+WFCD_TODAY = TODAY / "wfcd_poll.json"
+NOW_TODAY = datetime(2026, 11, 30, 16, 50, 8, tzinfo=UTC)
 NEWS_CAPTURES = {"forum_rss": FORUM_CAPTURE, "steam_news": STEAM_CAPTURE}
 
 
@@ -68,6 +75,25 @@ def make_settings(root: Path, ffmpeg: str, *, publishing: bool = False) -> Setti
             # canaries for the leak checks.
             "storage": base.storage.model_copy(update={"db_path": "/data/amir.sqlite3"}),
             "logging": base.logging.model_copy(update={"heartbeat_path": "/data/heartbeat"}),
+        }
+    )
+
+
+def switched_on(
+    settings: Settings,
+    *,
+    alerts: bool = True,
+    rotations: bool = True,
+    rotations_channel_id: int = ROTATIONS_ID,
+) -> Settings:
+    """The settings with the gift alerts and the weekly rotations on."""
+    return settings.model_copy(
+        update={
+            "discord": settings.discord.model_copy(
+                update={"rotations_channel_id": rotations_channel_id}
+            ),
+            "alerts": settings.alerts.model_copy(update={"enabled": alerts}),
+            "rotations": settings.rotations.model_copy(update={"enabled": rotations}),
         }
     )
 
@@ -306,6 +332,12 @@ class App:
     def kicks(self) -> FakeKickDetector:
         [detector] = self.kick_detectors
         return detector
+
+    def set_today(self) -> None:
+        """Move to 2026-11-30, with that moment's feeds (and the item list of 2026-10-24)."""
+        self.clock.advance((NOW_TODAY - self.clock.now()).total_seconds())
+        self.fetcher.bodies[self.settings.worldstate.official_url] = OFFICIAL_TODAY.read_bytes()
+        self.fetcher.bodies[self.settings.worldstate.wfcd_url] = WFCD_TODAY.read_bytes()
 
     async def poll_world(self) -> None:
         """Read the world state once: cycles, Baro and the item names, from the captures."""

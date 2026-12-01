@@ -157,11 +157,11 @@ async def tick_every_second(service: CycleService, clock: Any, seconds: int) -> 
 
 @pytest.fixture
 def snaps(captured):
-    return parse_cycles(captured(CAPTURE))
+    return parse_cycles(captured(CAPTURE), CyclesSettings().worlds)[0]
 
 
 async def stored_ids(repo: CycleCardRepo) -> dict[str, int | None]:
-    return {world: (await repo.get(world))[0] for world in WORLD_NAMES}
+    return {world: (await repo.get(world))[0] for world in SETTINGS.worlds}
 
 
 # --- CycleCardRepo ---------------------------------------------------------------------------
@@ -196,7 +196,9 @@ async def test_cards_posted_once_and_reused_after_restart(db, clock, snaps):
     sends = rig.sender.sends()
     assert len(sends) == 3
     assert [call[1] for call in sends] == [ChannelKey.CYCLES] * 3
-    assert sorted(card.title for call in sends for card in call[2]) == sorted(WORLD_NAMES.values())
+    assert sorted(card.title for call in sends for card in call[2]) == sorted(
+        WORLD_NAMES[w] for w in SETTINGS.worlds
+    )
     ids = await stored_ids(rig.repo)
     assert sorted(ids.values()) == [9001, 9002, 9003]
     for world, snap in snaps.items():
@@ -392,7 +394,7 @@ async def test_enable_after_gated_run_posts_each_card_once(db, clock, snaps):
     assert len(previews) == 3 + 1 + 3
     assert {p["channel"] for p in previews} == {"cycles"}
     assert {p["action"] for p in previews} == {"send"}
-    assert await stored_ids(gated.repo) == {world: None for world in WORLD_NAMES}
+    assert await stored_ids(gated.repo) == {world: None for world in SETTINGS.worlds}
     assert await gated.repo.get("cetus") == (None, "day", at(3, 22))
 
     enabled = make_rig(db, clock, enabled=True)
@@ -834,3 +836,111 @@ async def test_current_rolls_every_held_world(db, clock, snaps):
     assert rig.service.current() == expected
     assert min(s.expiry for s in expected) == rig.service.next_change_at()
     assert rig.sender.calls == []  # reading the state never writes
+
+
+# --- a world whose roll-forward raises ------------------------------------------------------
+
+
+async def test_one_broken_world_never_stops_the_others(db, clock, snaps, monkeypatch, caplog):
+    from amir.cycles import service as service_module
+
+    caplog.set_level(logging.INFO)
+    rig = make_rig(db, clock)
+    await rig.service.apply_snapshots(snaps)
+    await rig.service.ensure_cards()
+    real_roll = service_module.roll_forward
+
+    def roll(snap, now, durations):
+        if snap.world == "vallis":
+            raise KeyError("no such state")
+        return real_roll(snap, now, durations)
+
+    monkeypatch.setattr(service_module, "roll_forward", roll)
+    advance_to(clock, snaps["cetus"].expiry + timedelta(seconds=1))
+    rig.sender.calls.clear()
+
+    for _ in range(3):  # three passes: the failure is logged once, not three times
+        await rig.service.tick()
+
+    edited = {card.title for call in rig.sender.edits() for card in call[3]}
+    assert edited == {"Plains of Eidolon", "Cambion Drift"}
+    assert [s.world for s in rig.service.current()] == [w for w in SETTINGS.worlds if w != "vallis"]
+    broken = [r for r in vallis_records(caplog) if r.levelno >= logging.WARNING]
+    assert len(broken) == 1
+    # It shows as failing, as a failed write does, and warns again an hour on, not before.
+    assert list(rig.service.failing()) == ["vallis"]
+    advance_to(clock, clock.now() + REWARN_AFTER / 2)
+    await rig.service.tick()
+    assert len([r for r in vallis_records(caplog) if r.levelno >= logging.WARNING]) == 1
+    advance_to(clock, clock.now() + REWARN_AFTER)
+    await rig.service.tick()
+    assert len([r for r in vallis_records(caplog) if r.levelno >= logging.WARNING]) == 2
+
+
+async def test_a_failed_roll_is_logged_as_one(db, clock, snaps, caplog):
+    rig = make_rig(db, clock)
+    await rig.service.apply_snapshots(snaps)
+    # Failure injection: the held snapshot of one world is in a state no chain knows.
+    rig.service._snaps["vallis"] = replace(snaps["vallis"], state="mystery")
+    advance_to(clock, snaps["vallis"].expiry + timedelta(seconds=1))
+
+    rig.service.current()
+
+    (record,) = [r for r in vallis_records(caplog) if r.levelno >= logging.WARNING]
+    assert record.getMessage() == (
+        f"cycle not rolled forward world=vallis error=KeyError; retrying in {RETRY_BASE_SECONDS}s"
+    )
+
+
+async def test_a_roll_that_breaks_while_the_card_is_written_is_not_forgotten(
+    db, clock, snaps, monkeypatch
+):
+    """The write succeeds and clears the world's failure, with the roll still broken (injected
+    fault): the next pass lists it again."""
+    from amir.cycles import service as service_module
+
+    rig = make_rig(db, clock)
+    await rig.service.apply_snapshots(snaps)
+    await rig.service.ensure_cards()
+    advance_to(clock, snaps["vallis"].expiry + timedelta(seconds=1))
+    real_roll, real_edit = service_module.roll_forward, rig.sender.edit
+
+    def roll(snap, now, durations):
+        if snap.world == "vallis":
+            raise KeyError("no such state")
+        return real_roll(snap, now, durations)
+
+    async def edit(channel, message_id, *, cards):
+        if cards[0].title == "Orb Vallis":
+            monkeypatch.setattr(service_module, "roll_forward", roll)
+            rig.service.current()
+            assert list(rig.service.failing()) == ["vallis"]
+        return await real_edit(channel, message_id, cards=cards)
+
+    monkeypatch.setattr(rig.sender, "edit", edit)
+    await rig.service.tick()
+    assert rig.service.failing() == {}
+
+    await rig.service.tick()
+
+    assert list(rig.service.failing()) == ["vallis"]
+
+
+async def test_a_good_snapshot_replaces_a_world_whose_held_snapshot_cannot_roll(
+    db, clock, snaps, caplog
+):
+    caplog.set_level(logging.INFO)
+    rig = make_rig(db, clock)
+    await rig.service.apply_snapshots(snaps)
+    # Failure injection: the held snapshot of one world is in a state no chain knows.
+    rig.service._snaps["vallis"] = replace(snaps["vallis"], state="mystery")
+    advance_to(clock, snaps["cetus"].expiry + timedelta(seconds=1))
+    fresh = {w: roll_forward(s, clock.now(), SETTINGS.durations) for w, s in snaps.items()}
+
+    await rig.service.apply_snapshots(fresh)  # raised KeyError on every poll before
+
+    assert [s.world for s in rig.service.current()] == list(SETTINGS.worlds)
+    assert rig.service.current() == [fresh[w] for w in SETTINGS.worlds]  # all took theirs
+    assert rig.service.failing() == {}
+    warnings = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(warnings) == 1 and "world=vallis" in warnings[0].getMessage()
