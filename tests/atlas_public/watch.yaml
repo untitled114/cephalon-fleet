@@ -1,0 +1,100 @@
+# The watch list the public tests build Atlas from: the recording VM's units, containers,
+# mounts and addresses, owners `ops` and `app`, and thresholds, intervals and windows chosen to
+# suit the recordings. Every value is given here (there is no add-on).
+
+digest:
+  at: "07:30"
+  safe_window_before_tip_min: 45
+
+owners:
+  ops: Operations
+  app: Application
+
+timing:
+  tick_s: 15
+  cut_off_s: 105
+  fact_read: {failures: 3, within_min: 6}
+  send_every_s: 3
+  restart_backoff_s: [2, 10, 60]
+  crash_window_min: 8
+  crashes_to_report: 4
+  outbox_backoff_s: [20, 90, 400]
+  fleet_stale_intervals: 4
+
+checks:
+  units: {every_min: 0.5, failures: 2, within_min: 2}
+  snapshot: {every_min: 1, failures: 3, within_min: 4}
+  host: {every_min: 3, failures: 3, within_min: 12}
+  web: {every_min: 1, failures: 2, within_min: 3}
+  certs: {every_min: 720, failures: 1, within_min: 0}
+  deploys: {every_min: 2, failures: 1, within_min: 0}
+
+units:
+  - {name: nginx, owner: app, expect_active: true, production: true}
+  - {name: cron, owner: ops, expect_active: true, production: false}
+  - {name: docker, owner: ops, expect_active: true, production: true}
+  - {name: ssh, owner: ops, expect_active: true, production: false}
+  - {name: postgresql, owner: app, expect_active: true, production: true}
+  - {name: runs.timer, owner: app, expect_active: true, production: false}
+  - {name: flaky, owner: app, expect_active: true, production: false}
+  - {name: stopped, owner: app, expect_active: false, production: false}
+
+unit_restarts:
+  count: 4
+  within_min: 12
+
+container_flapping:
+  down_share: "1/2"
+  within_min: 10
+
+snapshot:
+  path: /srv/monitor/snapshot.json
+  max_age_min: 4
+  journal_over_cap_pct: 105
+  containers:
+    - {name: web, owner: app, production: true}
+    - {name: cache, owner: app, production: false}
+    - {name: batch, owner: app, production: false}
+    - {name: blinker, owner: app, production: false}
+
+host:
+  mounts: ["/", "/boot"]
+  disk_warn_pct: 70
+  disk_crit_pct: 85
+  mem_warn_pct: 85
+
+urls:
+  - name: page
+    url: http://127.0.0.1:10080/
+    owner: app
+    production: true
+    expect_status: 200
+    expect_json: null
+    timeout_s: 5
+  - name: broken
+    url: http://127.0.0.1:10080/broken
+    owner: app
+    production: false
+    expect_status: 200
+    expect_json: null
+    timeout_s: 5
+
+certs:
+  warn_days: 30
+  crit_days: 10
+  timeout_s: 5
+  domains:
+    - {domain: example.com, owner: ops, production: true}
+    - {domain: example.org, owner: ops, production: false}
+
+deploys:
+  trees:
+    - /opt/app/current
+
+espn:
+  season_url: https://scores.example.invalid/seasons/{year}/types/{kind}
+  scoreboard_url: https://scores.example.invalid/scoreboard
+  timeout_s: 5
+
+retention:
+  days: 30

@@ -1,27 +1,76 @@
 # Cephalon Fleet
 
-Real-time data services from a personal sports-data platform, delivered through Discord. Three of
-them live here, Axiom by his machinery alone, each with its own tests; one script defines "passing"
-for all three, and CI runs it on every push. The predictions Lumen follows come from
-[sport-suite](https://github.com/untitled114/sport-suite), a data platform for NBA and MLB player
-statistics.
+Real-time data services from a personal sports-data platform, delivered through Discord. Four of
+them live here, Axiom by his machinery alone and Atlas by his monitoring, each with its own tests;
+one script defines "passing" for all four, and CI runs it on every push. The predictions Lumen
+follows come from [sport-suite](https://github.com/untitled114/sport-suite), a data platform for
+NBA and MLB player statistics.
 
 | Service | What it does |
 |---|---|
 | [Lumen](lumen-bot/) | A stream processor for live NBA games: one WebSocket per tracked game plus the scoreboard's, per-game state, live pace projections and game-state signals, event-driven alerts, and a JSON-lines event log for every night. |
 | [Amir](amir/) | Ingestion for a Warframe community: polls the official news feeds and the game's world state, deduplicates what it reads, and delivers new items through a durable outbox; he also keeps live cards of the game's world cycles, posts its weekly reward rotations and limited-time gift alerts, follows voice activity and greets arrivals with recorded clips. |
 | [Axiom](axiom/) | Machinery of the platform's analyst: posts claimed before they are sent, so one sender holds a post at a time, message de-duplication, a scheduler, the season and the day's games read from ESPN, the injury report read from the database, and the registry private rules plug into. |
+| [Atlas](#atlas) | The platform's monitor: systemd units, disk and memory, containers and the journal, URLs, certificates and deploys, each checked on its own interval; a problem counts once it is confirmed over time, a critical one is a Discord DM at once, and the rest wait for a morning digest. |
 
-The platform has more services than these three (see What's next). The AI layer behind the
-services' conversations stays private, and so do Axiom's Discord wiring and the rules that plug into
-his registry.
+The platform has more services than these four (see What's next). The AI layer behind the
+services' conversations stays private, and so do Axiom's Discord wiring, the rules that plug into
+his registry, and the checks a private add-on gives Atlas.
+
+## Atlas
+
+Atlas watches a host and the services on it, read-only, and tells the owner what he finds through
+Discord. What he watches, whose each thing is, every threshold and how often each check runs come
+from his watch list (YAML): [atlas/watch.example.yaml](atlas/watch.example.yaml) is an example
+with every value given.
+
+- **Checks.** systemd units, in the state they should be in and not restarting over and over
+  (systemd's restart counter rising by the watch list's count within its window); disk and memory
+  against their thresholds; the containers and the journal, from a snapshot file that a job
+  running as root writes (that job is not in this repository; the test recordings show the file's
+  shape); URLs that must answer with a status and, where asked, JSON fields; certificate expiry;
+  and deploys seen, a deployed tree whose content hash changed. A check that cannot read its
+  source says so; it never reads clean.
+- **Findings confirmed over time.** A problem counts once enough failed readings fall within the
+  check's window, and a confirmed one recovers only after a whole window of good readings; a fact,
+  such as a certificate's expiry, confirms and recovers at once. A container that keeps going down
+  reads down on one finding until a whole window passes with no down reading.
+- **A DM and a morning digest.** A critical finding is a DM to the owner at once, and its
+  recovery another (a unit, container or URL the watch list marks production is critical when
+  down, any other a warning); everything else waits for the morning digest: the new and still
+  open findings, today's games with a safe window before the first tip, a line for each watched
+  unit and container, and on Mondays the week's disk growth and uptime. The owner can accept a
+  finding with a reason (`accept <id> <reason>`), and it stays quiet until its condition changes.
+- **The outbox and the store.** Findings, readings and the DMs they call for live in one SQLite
+  file: a finding's change and its DM commit in one transaction. DMs wait in a durable outbox, are
+  retried with growing waits and never dropped, and one interrupted mid-send is looked for in the
+  DM history before it is sent again.
+- **Scheduled runs, as a building block.** `atlas/checks/pipeline.py` finds missed, failed, late
+  and stuck runs of a scheduled job from a table each run writes a row to; it compares Eastern
+  slots as UTC instants, so the days the clocks change hold, and reads over a read-only, bounded
+  database session. `atlas/tools/check_db_role.py` checks that a database login cannot write.
+  This release ships the runs check as tested code only: the watch list does not configure it,
+  so Atlas does not run it.
+
+To run him with the example, on Python 3.12: set `ATLAS_DISCORD_TOKEN` (a Discord bot's token),
+`ATLAS_OWNER_ID` (your Discord user id: his DMs go to you, and only yours reach him),
+`ATLAS_DB_USER` and `ATLAS_DB_PASSWORD` (a database login; all four are required), then:
+
+```bash
+uv venv --python 3.12 .venv
+uv pip sync --python .venv/bin/python atlas/requirements.txt
+mkdir -p state
+ATLAS_WATCH=atlas/watch.example.yaml ATLAS_STATE=state .venv/bin/python -m atlas
+```
+
+A problem with the settings stops him at start, every problem named (exit status 2). He starts in
+shadow mode, each message labelled `[shadow]`; `ATLAS_SHADOW=off` drops the label.
 
 ## What's next
 
-- **Atlas**: a monitor for the whole fleet. He watches every service, investigates failures
-  read-only (logs, the database, the deployed code) and reports what he finds. Joins once he's live.
 - **Solace**: a monitoring and briefing service: health checks on external connectors, a scheduled
   pre-open check and end-of-day reports.
+- **Atlas's assistant part**: joins in a later Atlas release.
 
 ## The data engineering in it
 
@@ -37,19 +86,25 @@ his registry.
 - **Durable delivery.** Posts wait in a SQLite outbox. One counts as sent only after Discord
   confirms it, and one interrupted mid-send is resolved at startup by looking for it in the channel
   before anything is sent again.
+- **Observations confirmed over time.** Atlas's checks record readings; a finding opens only when
+  enough failures fall within its window, and closes only after a whole window of good ones.
 - **Real captures as fixtures.** Every fixture comes from a real source (the platform's API,
   database and streams on game nights, ESPN's public API, Warframe's official feeds, the community's,
   a wiki page, and archived copies of the feeds). Some are cut to the rows a test needs, and the
   public copies leave a few fields out; each folder or capture has a note saying where and when it
   was recorded, and what was cut where something was. Amir's voice tests play NASA's
-  public-domain recording of Neil Armstrong's first words on the Moon.
+  public-domain recording of Neil Armstrong's first words on the Moon. Atlas's are recordings of a
+  throwaway virtual machine set up for them and destroyed after (its units, containers, journal,
+  database and web pages), and of two public domains' certificates.
 - **One definition of passing.** `scripts/check.sh` builds each project's environment from pinned
   requirements on a uv-managed Python, runs its tests with a 96% coverage gate (a skipped test fails
   the run), then its linters. CI runs the same script on a clean checkout, with its actions pinned
   by commit.
 - **Optional parts stay optional.** Lumen's conversational layer is a separate component: he loads
   it only where it's installed and runs on his rules without it, as he does here. Axiom's registry
-  of rules is empty without the private add-on, and his machinery is tested without it here.
+  of rules is empty without the private add-on, and his machinery is tested without it here. Atlas
+  builds only the checks his watch list configures; a private add-on can add more, and he runs and
+  is tested without it here.
 
 ## Running the checks
 
@@ -58,20 +113,22 @@ Run them from a git clone (Amir's packaging tests read the repository's git inde
 script's tests).
 
 ```bash
-scripts/check.sh                 # all three
+scripts/check.sh                 # all four
 scripts/check.sh --stage amir    # or one of them
 scripts/check.sh --stage lumen
 scripts/check.sh --stage axiom
+scripts/check.sh --stage atlas
 ```
 
 ## Layout
 
 ```
+atlas/       Atlas's monitoring, and the example watch list
 axiom/       Axiom's machinery, with his README
 amir/        Amir's project: his README and docs/architecture-and-reasoning.md explain it
 lumen-bot/   Lumen's project, with his README
 scripts/     check.sh, and the pytest plugin that fails a run on a skipped test
-tests/       the tests of Axiom's machinery and the captures they replay
+tests/       the tests of Axiom's machinery and of Atlas, and the captures and recordings they replay
 ```
 
 ## Licence

@@ -1,0 +1,102 @@
+{
+ "role": "reader",
+ "read_at": "2026-12-07T16:48:31-05:00",
+ "settings": {
+  "ATLAS_DB_HOST": "127.0.0.1",
+  "ATLAS_DB_PORT": "5432",
+  "ATLAS_DB_NAME": "app",
+  "ATLAS_DB_TABLE": "ops.runs",
+  "ATLAS_DB_USER": "reader"
+ },
+ "answers": [
+  {
+   "sql": "SHOW timezone",
+   "row": [
+    "America/New_York"
+   ]
+  },
+  {
+   "sql": "SHOW default_transaction_read_only",
+   "row": [
+    "on"
+   ]
+  },
+  {
+   "sql": "SELECT count(*) FROM ops.runs",
+   "row": [
+    5
+   ]
+  },
+  {
+   "sql": "SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname = current_user",
+   "row": [
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "sql": "SELECT has_database_privilege(current_database(), 'CREATE')",
+   "row": [
+    false
+   ]
+  },
+  {
+   "sql": "SELECT count(*) FROM pg_namespace n WHERE n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema' AND has_schema_privilege(n.oid, 'CREATE')",
+   "row": [
+    0
+   ]
+  },
+  {
+   "sql": "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema' AND (has_table_privilege(c.oid, 'INSERT') OR has_table_privilege(c.oid, 'UPDATE') OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE'))",
+   "row": [
+    0
+   ]
+  },
+  {
+   "sql": "SELECT pg_has_role(current_user, 'pg_read_all_stats', 'USAGE')",
+   "row": [
+    false
+   ]
+  }
+ ],
+ "printed": {
+  "ok": true,
+  "checks": {
+   "timezone": {
+    "ok": true,
+    "detail": "America/New_York"
+   },
+   "read_only": {
+    "ok": true,
+    "detail": "on"
+   },
+   "can_select": {
+    "ok": true,
+    "detail": "5 rows"
+   },
+   "role_attributes": {
+    "ok": true,
+    "detail": "none"
+   },
+   "database_create": {
+    "ok": true,
+    "detail": "CREATE on database: False"
+   },
+   "schema_create": {
+    "ok": true,
+    "detail": "0 schemas with CREATE"
+   },
+   "table_writes": {
+    "ok": true,
+    "detail": "0 tables writable"
+   },
+   "no_stats_reader": {
+    "ok": true,
+    "detail": "pg_read_all_stats: False"
+   }
+  }
+ },
+ "exit": 0
+}

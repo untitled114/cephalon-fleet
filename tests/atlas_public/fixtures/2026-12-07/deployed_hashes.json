@@ -1,0 +1,18 @@
+{
+ "read_at": {
+  "before": "2026-12-07T16:36:38-05:00",
+  "after": "2026-12-07T16:36:38-05:00"
+ },
+ "before": {
+  "/opt/app/current": {
+   "files": 1,
+   "sha256": "0822eb944db9b4a331e95d60f920e797e5c1b9770a1f4237d8de2f8ea68514c8"
+  }
+ },
+ "after": {
+  "/opt/app/current": {
+   "files": 2,
+   "sha256": "bb0aca40b5b7840c9c8e8eaeb3690d2b0c41f873304f1cfa4ce2e81c64fde20d"
+  }
+ }
+}

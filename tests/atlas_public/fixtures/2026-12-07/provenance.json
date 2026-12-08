@@ -1,0 +1,442 @@
+{
+ "what": "recordings for Atlas's public tests, made on a throwaway VM that was set up only for this; no production server was touched",
+ "recorded_on": "2026-12-07",
+ "machine": {
+  "image": "noble-server-cloudimg-amd64.img",
+  "image_source": "https://cloud-images.ubuntu.com/noble/current",
+  "image_sha256": "04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94",
+  "image_checked": "against the SHA256SUMS published beside it",
+  "memory_mb": "2048",
+  "cpus": "2",
+  "disk_virtual_size": "5G",
+  "network": "qemu user-mode only; ssh and web forwarded on 127.0.0.1 only",
+  "page_route": "/",
+  "error_route": "/broken",
+  "cert_domains": "example.com example.org",
+  "os": "Ubuntu 24.04.5 LTS",
+  "kernel": "6.8.0-147-generic",
+  "image_build": [
+   "build_name: server",
+   "serial: 20261017"
+  ],
+  "packages": {
+   "cron": "3.0pl1-184ubuntu2",
+   "docker.io": "29.1.3-0ubuntu3~24.04.2",
+   "nginx": "1.24.0-2ubuntu7.21",
+   "openssh-server": "1:9.6p1-3ubuntu13.20",
+   "postgresql": "16+257build1.1",
+   "python3": "3.12.3-0ubuntu2.1",
+   "python3-aiohttp": "3.9.1-1ubuntu0.1",
+   "python3-psycopg2": "2.9.9-1build1",
+   "systemd": "255.4-1ubuntu8.18"
+  },
+  "python": "3.12.3",
+  "docker_images": [
+   "alpine:latest",
+   "nginx:alpine",
+   "redis:alpine"
+  ]
+ },
+ "settings": {
+  "timezone": "America/New_York",
+  "units": "nginx cron docker ssh postgresql runs.timer flaky stopped",
+  "properties": "Id LoadState ActiveState SubState Result NRestarts ActiveEnterTimestamp ExecMainStatus UnitFileState",
+  "mounts": "/ /boot",
+  "journal_cap": "16M",
+  "flaky_restart_s": "5",
+  "containers": "web cache batch blinker",
+  "images": "nginx:alpine redis:alpine alpine",
+  "blinker_run_s": "7",
+  "min_down_spells": "2",
+  "app_dir": "/opt/app",
+  "error_route": "/broken",
+  "deploy_at_s": "60",
+  "database": "app",
+  "table": "ops.runs",
+  "columns": "id day slot kind started status duration_s",
+  "reader": "reader",
+  "writer": "writer",
+  "slots": "6",
+  "first_slot_in_min": "2",
+  "slot_gap_min": "2",
+  "fail_slot": "3",
+  "stuck_slot": "4",
+  "skip_slot": "5",
+  "partial_slot": "6",
+  "job_work_s": "20",
+  "stuck_sleep_s": "3600",
+  "kind": "timer",
+  "statuses": "success running failed partial",
+  "snap_every_s": "30",
+  "snap_for_s": "360"
+ },
+ "logins": {
+  "in the VM": "root (systemctl, statvfs, /proc/meminfo, the snapshot writer, the tree hashes, Docker); the reader role for runs.json; each role for db_role/",
+  "outside the VM": "no login: the VM's nginx through qemu's port forward on 127.0.0.1, and public TLS endpoints"
+ },
+ "injected": [
+  "flaky.service exits 1 at every start; Restart=always, RestartSec=5",
+  "stopped.service is inactive on purpose: started once, then stopped, never enabled",
+  "the batch container runs `false` and exits 1",
+  "the blinker container runs `sleep 7` with --restart always: under Docker's 10 s reset, so its restart delay doubles each time up to a minute and the 30 s readings catch it down; the recording stops unless the series holds at least 2 separate down spells of blinker",
+  "journald's SystemMaxUse=16M in a journald.conf.d file",
+  "nginx's configuration answers 500 on /broken",
+  "the run of slot 3 ends failed and exits 1",
+  "the run of slot 4 sleeps 3600s, so it is still running when the rows are read",
+  "runs.timer is stopped over slot 5 (disabled, then systemd reloaded so the timer forgets its last trigger) and enabled again after it, so slot 5 has no run (the slots' times are in runs.json)",
+  "the run of slot 6 ends partial",
+  "the writer role has INSERT on ops.runs: the DB-role tool must fail it"
+ ],
+ "timeline": [
+  {
+   "at": "2026-12-07T16:33:03-05:00",
+   "what": "setup started"
+  },
+  {
+   "at": "2026-12-07T16:35:08-05:00",
+   "what": "packages installed: nginx docker.io postgresql python3-psycopg2 python3-aiohttp"
+  },
+  {
+   "at": "2026-12-07T16:35:09-05:00",
+   "what": "journald capped by configuration: SystemMaxUse=16M"
+  },
+  {
+   "at": "2026-12-07T16:35:09-05:00",
+   "what": "nginx serves /opt/app/current (release 1: the Ubuntu nginx package's page); /broken answers 500"
+  },
+  {
+   "at": "2026-12-07T16:35:33-05:00",
+   "what": "containers: web (nginx:alpine), cache (redis:alpine), batch (alpine false, exited 1), blinker (alpine sleep 7, restart always)"
+  },
+  {
+   "at": "2026-12-07T16:35:36-05:00",
+   "what": "units: flaky (exits 1, Restart=always, RestartSec=5) enabled; stopped started once and stopped"
+  },
+  {
+   "at": "2026-12-07T16:35:36-05:00",
+   "what": "database app: table ops.runs; role reader (SELECT, read-only default, America/New_York); role writer (INSERT)"
+  },
+  {
+   "at": "2026-12-07T16:35:37-05:00",
+   "what": "runs.service installed (the timer is written when the recording starts)"
+  },
+  {
+   "at": "2026-12-07T16:35:37-05:00",
+   "what": "snapshot writer ready: the root snapshot writer (not in this repository), copied in unchanged"
+  },
+  {
+   "at": "2026-12-07T16:35:37-05:00",
+   "what": "setup finished"
+  },
+  {
+   "at": "2026-12-07T16:35:38-05:00",
+   "what": "record started"
+  },
+  {
+   "at": "2026-12-07T16:35:38-05:00",
+   "what": "runs.timer enabled with slots (number HH:MM): 1 16:38 2 16:40 3 16:42 4 16:44 5 16:46 6 16:48 "
+  },
+  {
+   "at": "2026-12-07T16:35:38-05:00",
+   "what": "units read (first moment): nginx cron docker ssh postgresql runs.timer flaky stopped"
+  },
+  {
+   "at": "2026-12-07T16:36:38-05:00",
+   "what": "deploy: /opt/app/current switched to a copy of release 2"
+  },
+  {
+   "at": "2026-12-07T16:41:38-05:00",
+   "what": "snapshot series done: 13 readings, every 30s"
+  },
+  {
+   "at": "2026-12-07T16:44:21-05:00",
+   "what": "runs.timer stopped and disabled, then systemd reloaded (slot 5 is skipped)"
+  },
+  {
+   "at": "2026-12-07T16:46:40-05:00",
+   "what": "runs.timer enabled again; NextElapseUSecRealtime=Mon 2026-12-07 16:48:00 EST"
+  },
+  {
+   "at": "2026-12-07T16:48:30-05:00",
+   "what": "series checked: blinker: 9 of 13 readings down, in 2 spells"
+  },
+  {
+   "at": "2026-12-07T16:48:30-05:00",
+   "what": "runs read through Atlas's reader as reader (slot 4 still running, no row for slot 5)"
+  },
+  {
+   "at": "2026-12-07T16:48:30-05:00",
+   "what": "units read (later moment)"
+  },
+  {
+   "at": "2026-12-07T16:48:31-05:00",
+   "what": "DB-role tool run as reader and as writer"
+  },
+  {
+   "at": "2026-12-07T16:48:31-05:00",
+   "what": "host read: statvfs of / /boot, /proc/meminfo"
+  },
+  {
+   "at": "2026-12-07T16:48:31-05:00",
+   "what": "record finished"
+  }
+ ],
+ "files": {
+  "certs.json": {
+   "sha256": "91cdfc0368868c1ba1982ddcdb9c4a9269bcbf695e005d98ed64cf2d52338cd2",
+   "made_by": "atlas.checks.web.default_cert_reader outside the VM, public domains"
+  },
+  "db_role/reader.json": {
+   "sha256": "3399ac4d721f0bc47a8e28abec113350a50f3b90496f5801c800f1d158409b0a",
+   "made_by": "atlas.tools.check_db_role main() run as the role in the VM, its real connection wrapped only to keep each query's answer"
+  },
+  "db_role/writer.json": {
+   "sha256": "8043504ea8374f14c4bb8298f260414e7d98aab14f212cef30a3520791c5b7c8",
+   "made_by": "atlas.tools.check_db_role main() run as the role in the VM, its real connection wrapped only to keep each query's answer"
+  },
+  "deployed_hashes.json": {
+   "sha256": "90a6fd4f67915dbba93609eadc50587cdf8a5c002c2874e8c6d36afd236e2016",
+   "made_by": "atlas.checks.deploys.tree_hash on the deployed tree, before and after its switch, as root in the VM"
+  },
+  "meminfo.txt": {
+   "sha256": "077467787bdf38662308d9645b752d410dac27a5a3873a70eff40cfd3877110e",
+   "made_by": "/proc/meminfo in the VM"
+  },
+  "runs.json": {
+   "sha256": "615a018c1b569b1ad0d2f0bcbe5fef7c4b7daf226864d741b0544e8843448f20",
+   "made_by": "atlas.checks.pipeline.PgRunReader (RunsTable.query) as the reader role, in the VM"
+  },
+  "snapshots/1.json": {
+   "sha256": "4ecf350248431d950e69247491b5a4baa00868cea7be8643f2f3f61bb660ff5f",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/10.json": {
+   "sha256": "42d66213f472ef13be2d1de8f5a64fb0f5bc5a0ce2e37700697bd8ea21fa949e",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/11.json": {
+   "sha256": "0ab7bbf889a12fc8beac341bdf03c5a917e8f95d09335d8ad38ce30bc30d5dca",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/12.json": {
+   "sha256": "3d31480bc076dc8f25f40d59e1cb84800ee06192f962558372d205506ec0d136",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/13.json": {
+   "sha256": "be4ef6be99bc2a5a9639882c22e875b700b945a84de62b1d6d2cc96919cbe24f",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/2.json": {
+   "sha256": "b61fd44c8322a387d3a2a46c19c76b8f279c723c14c5218a26f8df4b9cc2b468",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/3.json": {
+   "sha256": "41577e1edaa8208410f577a65f7b71f9f9462c65570d15362c378d62159cce35",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/4.json": {
+   "sha256": "8a2448cd9097cffdce26679f02fc62cb2312e84cb6dc554d32962487e2c23d7c",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/5.json": {
+   "sha256": "c065da087da67394a368278b0e84296404d1a8a53897ce8c48c398a8f38d3589",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/6.json": {
+   "sha256": "f99064d69cee802bf2f699cf25e5f8cb7ab0c92c51da42653c7fcefd272006a4",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/7.json": {
+   "sha256": "20cb488e80232f0251c5a071336ba4a95a5b301f7e059924f052fe2b04d2c5aa",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/8.json": {
+   "sha256": "090acdf53345e8c50c43c0db4b6166023fd0e836dd7e83f8e8b553fb0a78f842",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "snapshots/9.json": {
+   "sha256": "0432825ee56e2db1f38522c6a7d2982f5a67e782ce1079a26e18c33f5a2cd903",
+   "made_by": "the root snapshot writer (not in this repository), copied in unchanged and run as root in the VM; the file it wrote, with taken_at, docker and journal only"
+  },
+  "statvfs.json": {
+   "sha256": "7ff361d7aa3b224bb9fd43c861b1d2fe3bcd0c553409c4d8b6f08050f87252ac",
+   "made_by": "os.statvfs of each mount, as root in the VM"
+  },
+  "systemctl_show/cron.txt": {
+   "sha256": "1d6d1f3477fb3dd0092c0f471d2e1a2edad3e9ccfdcc73e3fef36b708ffa02f6",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the first moment"
+  },
+  "systemctl_show/docker.txt": {
+   "sha256": "0317d0e6012625d0c48a0d90118374abb828a10ad318018c8dbfb30ce687d924",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the first moment"
+  },
+  "systemctl_show/flaky.txt": {
+   "sha256": "32f42d9bf3a474a59109238f7f487e4d66f5b258119c69e086f4171ff71f9dcb",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the first moment"
+  },
+  "systemctl_show/later/cron.txt": {
+   "sha256": "1d6d1f3477fb3dd0092c0f471d2e1a2edad3e9ccfdcc73e3fef36b708ffa02f6",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the later moment"
+  },
+  "systemctl_show/later/docker.txt": {
+   "sha256": "0317d0e6012625d0c48a0d90118374abb828a10ad318018c8dbfb30ce687d924",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the later moment"
+  },
+  "systemctl_show/later/flaky.txt": {
+   "sha256": "6069434722fbd9ab951e8c05ceb410990b5fd8b1dd22d4037c9597dc2e140d45",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the later moment"
+  },
+  "systemctl_show/later/nginx.txt": {
+   "sha256": "3327a34f11c02d591082d50ff3d2f77f62efa8da202864bf5ddea3e117ffe974",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the later moment"
+  },
+  "systemctl_show/later/postgresql.txt": {
+   "sha256": "9f4c2115b66e3d98b2c2c87fef6604c992bec0c496a25d12ef4cd47eaba45b90",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the later moment"
+  },
+  "systemctl_show/later/runs.timer.txt": {
+   "sha256": "682f25465fc3d6526a3e14396b386f8431799755c0f1e133399cd63c4be812dc",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the later moment"
+  },
+  "systemctl_show/later/ssh.txt": {
+   "sha256": "f3ec87609f160d8a2f7cff7c501dac74c92063d06fa4487edcbded3a02ee39e0",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the later moment"
+  },
+  "systemctl_show/later/stopped.txt": {
+   "sha256": "5a62b9a36cb9552e62bee839732dd4c7e7ec8c8485653f3f5d9779a5ed34567c",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the later moment"
+  },
+  "systemctl_show/nginx.txt": {
+   "sha256": "3327a34f11c02d591082d50ff3d2f77f62efa8da202864bf5ddea3e117ffe974",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the first moment"
+  },
+  "systemctl_show/postgresql.txt": {
+   "sha256": "9f4c2115b66e3d98b2c2c87fef6604c992bec0c496a25d12ef4cd47eaba45b90",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the first moment"
+  },
+  "systemctl_show/runs.timer.txt": {
+   "sha256": "bf4da029320ed1206a284aed1523b5110d7fa996263cc9c7cff7657c8ba5291a",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the first moment"
+  },
+  "systemctl_show/ssh.txt": {
+   "sha256": "f3ec87609f160d8a2f7cff7c501dac74c92063d06fa4487edcbded3a02ee39e0",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the first moment"
+  },
+  "systemctl_show/stopped.txt": {
+   "sha256": "5a62b9a36cb9552e62bee839732dd4c7e7ec8c8485653f3f5d9779a5ed34567c",
+   "made_by": "systemctl show UNIT -p PROP... with exactly the properties Atlas's units check asks for (atlas.checks.units.PROPERTIES), as root in the VM, at the first moment"
+  },
+  "systemctl_show/taken_at.json": {
+   "sha256": "24b84712792c44469305bc23457cf895cfe9bce42c2f60be5a863b845b5d0eb1",
+   "made_by": "the recording's script in the VM (not in this repository): when the two moments were read"
+  },
+  "web/error.json": {
+   "sha256": "7c245c79b5cb70b3a31a6244303bd6b5a8cdb0776a4c573e1480ddaedbcdbc55",
+   "made_by": "atlas.checks.web.default_fetch outside the VM, to the VM's nginx through qemu's port forward on 127.0.0.1"
+  },
+  "web/page.json": {
+   "sha256": "47c5596289ca74cc5272a7d6c03ee73b7903f9d253ba6f1dd1f0718aaf25c38e",
+   "made_by": "atlas.checks.web.default_fetch outside the VM, to the VM's nginx through qemu's port forward on 127.0.0.1"
+  }
+ },
+ "cut": [
+  {
+   "what": "every snapshot section but taken_at, docker and journal is left out: these tests do not use them",
+   "snapshots": 13
+  },
+  {
+   "what": "the VM's addresses (qemu's 10.0.2.x and IPv6) and Docker's bridge and container addresses",
+   "category": "address",
+   "replaced_by": "<cut:address>",
+   "occurrences": 0,
+   "rules_searched": 13,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "the VM's boot ids",
+   "category": "boot_id",
+   "replaced_by": "<cut:boot_id>",
+   "occurrences": 0,
+   "rules_searched": 3,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "Docker container and network ids, full and short",
+   "category": "container_id",
+   "replaced_by": "<cut:container_id>",
+   "occurrences": 0,
+   "rules_searched": 15,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "home paths (the VM's login and its host's)",
+   "category": "home",
+   "replaced_by": "<cut:home>",
+   "occurrences": 0,
+   "rules_searched": 3,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "the VM's and its host's hostnames",
+   "category": "hostname",
+   "replaced_by": "<cut:hostname>",
+   "occurrences": 0,
+   "rules_searched": 3,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "Docker image ids and digests, full and short",
+   "category": "image_digest",
+   "replaced_by": "<cut:image_digest>",
+   "occurrences": 0,
+   "rules_searched": 10,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "the VM's cloud-init instance id",
+   "category": "instance_id",
+   "replaced_by": "<cut:instance_id>",
+   "occurrences": 0,
+   "rules_searched": 1,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "MAC addresses (the VM's interfaces, Docker's bridge, veths and containers)",
+   "category": "mac",
+   "replaced_by": "<cut:mac>",
+   "occurrences": 0,
+   "rules_searched": 7,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "the VM's machine-id",
+   "category": "machine_id",
+   "replaced_by": "<cut:machine_id>",
+   "occurrences": 0,
+   "rules_searched": 2,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  },
+  {
+   "what": "the user names (the VM's login and its host's)",
+   "category": "user",
+   "replaced_by": "<cut:user>",
+   "occurrences": 0,
+   "rules_searched": 2,
+   "why": "it identifies the machine or the person that made the recording, never the behaviour",
+   "occurrences_in_provenance": 0
+  }
+ ],
+ "note": "counts only: no cut value is written here; every file was checked against its sha256 above and for every cut value before it joined the repository",
+ "as_recorded": "every file's sha256, every time and every recorded value in this file is as recorded",
+ "destroyed_at": "2026-12-07T16:48:58-05:00",
+ "destroyed": "the VM was powered off and its folder deleted: the cloud image, the overlay disk, the seed, the throwaway ssh key, the raw copies and the cut values"
+}

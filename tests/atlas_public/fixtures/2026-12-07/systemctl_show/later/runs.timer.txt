@@ -1,0 +1,7 @@
+Result=success
+Id=runs.timer
+LoadState=loaded
+ActiveState=active
+SubState=waiting
+UnitFileState=enabled
+ActiveEnterTimestamp=Mon 2026-12-07 16:46:30 EST

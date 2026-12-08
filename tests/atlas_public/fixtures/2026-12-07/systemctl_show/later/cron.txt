@@ -1,0 +1,9 @@
+Result=success
+NRestarts=0
+ExecMainStatus=0
+Id=cron.service
+LoadState=loaded
+ActiveState=active
+SubState=running
+UnitFileState=enabled
+ActiveEnterTimestamp=Mon 2026-12-07 16:32:54 EST

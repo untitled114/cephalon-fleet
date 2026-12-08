@@ -1,0 +1,144 @@
+# An example watch list for Atlas: what he watches, whose each thing is, and the thresholds it
+# is judged by. Every value here is an example for a small single host (example.invalid names,
+# 192.0.2.x addresses from the documentation range): replace them with your own and point
+# ATLAS_WATCH at your copy.
+#
+# Every value is given here. A check is built only when its section is present: leave out
+# units (with unit_restarts), snapshot (with container_flapping), host, urls, certs or deploys
+# and that check is not built. digest, owners, timing, checks, espn and retention are always
+# required; a list may be empty. Times are Eastern, quoted "HH:MM".
+
+# The morning digest, and its TODAY line: the day's games from the scoreboard (espn below),
+# with a safe window that ends this long before the first tip.
+digest:
+  at: "07:15"
+  safe_window_before_tip_min: 60
+
+# Owner labels (a lowercase word: display name). An owner field below names one of them, or
+# owner (you, built in).
+owners:
+  ops: Operations
+  app: Application team
+
+# Atlas's own pace: the runner's tick and a run's cut-off, how many failed reads of a fact
+# within how long confirm one, one Discord send every send_every_s, a crashed task's restart
+# waits, how many crashes within crash_window_min get a task's crashing reported, the outbox's
+# retry waits, and how many of a check's intervals with no reading make a unit's or a
+# container's line in the digest's FLEET list stale.
+timing:
+  tick_s: 20
+  cut_off_s: 110
+  fact_read: {failures: 3, within_min: 5}
+  send_every_s: 4
+  restart_backoff_s: [3, 15, 90, 240]
+  crash_window_min: 20
+  crashes_to_report: 5
+  outbox_backoff_s: [45, 180, 900]
+  fleet_stale_intervals: 5
+
+# Each configured check's pace: every_min (a multiple of tick_s), and how many failed readings
+# within within_min confirm a problem (within_min 0: a fact, the first failure confirms it).
+checks:
+  units: {every_min: 2, failures: 2, within_min: 4}
+  snapshot: {every_min: 3, failures: 3, within_min: 9}
+  host: {every_min: 10, failures: 3, within_min: 25}
+  web: {every_min: 1, failures: 4, within_min: 4}
+  certs: {every_min: 240, failures: 1, within_min: 0}
+  deploys: {every_min: 3, failures: 1, within_min: 0}
+
+# systemd units. expect_active false: inactive on purpose. production true: down is critical
+# (a DM at once); otherwise a warning for the digest.
+units:
+  - {name: app-web, owner: app, expect_active: true, production: true}
+  - {name: app-worker, owner: app, expect_active: true, production: true}
+  - {name: postgresql, owner: ops, expect_active: true, production: true}
+  - {name: cron, owner: ops, expect_active: true, production: false}
+  - {name: backup.timer, owner: ops, expect_active: true, production: false}
+  - {name: maintenance, owner: ops, expect_active: false, production: false}
+
+# A unit whose restart counter (systemd's NRestarts) rises by count or more within within_min
+# is down, even when every reading catches it active. within_min is at least the units check's
+# confirm window.
+unit_restarts:
+  count: 5
+  within_min: 20
+
+# A container that is down in at least down_share of its readings within within_min, in two or
+# more separate spells, reads down on its own finding until a whole window passes with no down
+# reading. down_share is a fraction ("2/5") or a decimal; within_min is at least the snapshot
+# check's confirm window.
+container_flapping:
+  down_share: "2/5"
+  within_min: 20
+
+# The root snapshot: a JSON file a job running as root writes (only root can read the
+# containers and the journal), with the moment it was taken. That job is not part of this
+# repository; the recordings under tests/atlas_public/fixtures/ show the file's shape. Older than
+# max_age_min, or dated in the future, it fails the check. journald holds itself at its cap;
+# usage past journal_over_cap_pct of the cap (above 100) means rotation is not keeping up.
+snapshot:
+  path: /srv/monitor/snapshot.json
+  max_age_min: 10
+  journal_over_cap_pct: 120
+  containers:
+    - {name: web, owner: app, production: true}
+    - {name: worker, owner: app, production: false}
+    - {name: cache, owner: ops, production: false}
+
+# Disk use of each mount and memory use, in percent.
+host:
+  mounts: ["/", "/srv"]
+  disk_warn_pct: 75
+  disk_crit_pct: 92
+  mem_warn_pct: 88
+
+# URLs that must answer with expect_status. expect_json: fields the JSON body must hold, or
+# null for the status only.
+urls:
+  - name: site
+    url: https://www.example.invalid/
+    owner: app
+    production: true
+    expect_status: 200
+    expect_json: null
+    timeout_s: 8
+  - name: api-health
+    url: http://192.0.2.20:8080/health
+    owner: app
+    production: true
+    expect_status: 200
+    expect_json: {status: ok}
+    timeout_s: 8
+  - name: admin
+    url: https://admin.example.invalid/login
+    owner: ops
+    production: false
+    expect_status: 200
+    expect_json: null
+    timeout_s: 8
+
+# Certificate expiry: a warning at warn_days left or fewer, critical at crit_days or fewer.
+certs:
+  warn_days: 28
+  crit_days: 10
+  timeout_s: 8
+  domains:
+    - {domain: www.example.invalid, owner: app, production: true}
+    - {domain: admin.example.invalid, owner: ops, production: false}
+
+# Deployed trees: a change of a tree's content is a deploy seen, listed in the digest.
+deploys:
+  trees:
+    - /srv/app/current
+
+# The season calendar and the scoreboard the digest's TODAY line reads (ESPN's shape).
+# season_url names {year} and {kind}.
+espn:
+  season_url: https://scores.example.invalid/seasons/{year}/types/{kind}
+  scoreboard_url: https://scores.example.invalid/scoreboard
+  timeout_s: 8
+
+# Atlas's own store: each day, after the digest, observations and readings older than this
+# many days are pruned. At least 7: the digest's week reads a week of readings.
+retention:
+  days: 45

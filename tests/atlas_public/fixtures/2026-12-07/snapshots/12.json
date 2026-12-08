@@ -1,0 +1,33 @@
+{
+ "docker": {
+  "containers": [
+   {
+    "health": null,
+    "name": "blinker",
+    "state": "restarting"
+   },
+   {
+    "health": null,
+    "name": "batch",
+    "state": "exited"
+   },
+   {
+    "health": null,
+    "name": "cache",
+    "state": "running"
+   },
+   {
+    "health": null,
+    "name": "web",
+    "state": "running"
+   }
+  ],
+  "ok": true
+ },
+ "journal": {
+  "bytes": 16777216,
+  "cap": "16M",
+  "ok": true
+ },
+ "taken_at": "2026-12-07T16:41:08-05:00"
+}

@@ -1,0 +1,93 @@
+{
+ "read_at": "2026-12-07T16:48:30-05:00",
+ "since": "2026-12-06T04:48:30-05:00",
+ "query": "SELECT id, day, slot, kind, started, status, duration_s FROM ops.runs WHERE started >= %s ORDER BY started",
+ "columns": [
+  "id",
+  "day",
+  "slot",
+  "kind",
+  "started",
+  "status",
+  "duration_s"
+ ],
+ "statuses": {
+  "ok": "success",
+  "running": "running",
+  "failed": "failed",
+  "partial": "partial"
+ },
+ "slots": [
+  {
+   "slot": 1,
+   "at": "16:38"
+  },
+  {
+   "slot": 2,
+   "at": "16:40"
+  },
+  {
+   "slot": 3,
+   "at": "16:42"
+  },
+  {
+   "slot": 4,
+   "at": "16:44"
+  },
+  {
+   "slot": 5,
+   "at": "16:46"
+  },
+  {
+   "slot": 6,
+   "at": "16:48"
+  }
+ ],
+ "rows": [
+  {
+   "id": 1,
+   "day": "2026-12-07",
+   "slot": 1,
+   "kind": "timer",
+   "started": "2026-12-07T16:38:00.684414-05:00",
+   "status": "success",
+   "duration_s": 20
+  },
+  {
+   "id": 2,
+   "day": "2026-12-07",
+   "slot": 2,
+   "kind": "timer",
+   "started": "2026-12-07T16:40:00.676347-05:00",
+   "status": "success",
+   "duration_s": 20
+  },
+  {
+   "id": 3,
+   "day": "2026-12-07",
+   "slot": 3,
+   "kind": "timer",
+   "started": "2026-12-07T16:42:00.666944-05:00",
+   "status": "failed",
+   "duration_s": 20
+  },
+  {
+   "id": 4,
+   "day": "2026-12-07",
+   "slot": 4,
+   "kind": "timer",
+   "started": "2026-12-07T16:44:00.675040-05:00",
+   "status": "running",
+   "duration_s": null
+  },
+  {
+   "id": 5,
+   "day": "2026-12-07",
+   "slot": 6,
+   "kind": "timer",
+   "started": "2026-12-07T16:48:00.673583-05:00",
+   "status": "partial",
+   "duration_s": 20
+  }
+ ]
+}

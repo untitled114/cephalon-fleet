@@ -1,5 +1,5 @@
-# Settings for Axiom's machinery (axiom/ and tests/). Lumen and Amir keep their own in their
-# folders.
+# Settings for Axiom's machinery and Atlas (axiom/, atlas/ and tests/). Lumen and Amir keep their
+# own in their folders.
 
 [tool.pytest.ini_options]
 pythonpath = [".", "axiom"]
@@ -10,7 +10,10 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.coverage.run]
 branch = true
 
-# Lint follows Python 3.10's rules; the tests run on 3.11.
+[tool.coverage.report]
+exclude_also = ['if __name__ == "__main__":']
+
+# Lint follows Python 3.10's rules; Axiom's tests run on 3.11, Atlas's on 3.12.
 [tool.black]
 line-length = 100
 target-version = ["py310"]
