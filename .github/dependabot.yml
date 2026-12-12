@@ -58,3 +58,17 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker
+    directories: ["/amir", "/lumen-bot"]
+    schedule:
+      interval: monthly
+    groups:
+      images:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Python stays on 3.12 this round: security support until October 2028.
+      - dependency-name: "python"
+        versions: [">=3.13"]
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

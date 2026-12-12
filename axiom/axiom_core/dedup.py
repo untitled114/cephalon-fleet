@@ -23,14 +23,12 @@ def _get_dedup_db() -> str:
 
 
 def _create_table(conn: sqlite3.Connection) -> None:
-    conn.execute(
-        """
+    conn.execute("""
         CREATE TABLE IF NOT EXISTS processed_messages (
             message_id INTEGER PRIMARY KEY,
             processed_at TEXT DEFAULT (datetime('now'))
         )
-        """
-    )
+        """)
 
 
 def init_dedup_table() -> None:

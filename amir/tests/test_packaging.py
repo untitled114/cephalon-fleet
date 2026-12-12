@@ -276,6 +276,21 @@ def test_container_hardening_is_locked():
         assert re.search(rf"(?m)^{setting}$", dockerfile), setting
 
 
+def test_the_image_runs_the_exact_python_the_tests_run():
+    # Both stages start from one exact Python release, pinned by digest, and it is the release
+    # .python-version gives the tests. A new image under the same tag changes nothing until a
+    # commit changes these lines; so does a new uv.
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    tested = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
+    assert re.fullmatch(r"3\.12\.\d+", tested), tested
+    bases = re.findall(r"(?m)^FROM (\S+)", dockerfile)
+    assert len(bases) == 2 and len(set(bases)) == 1, bases
+    digest = r"@sha256:[0-9a-f]{64}"
+    assert re.fullmatch(rf"python:{re.escape(tested)}-slim-[a-z]+{digest}", bases[0]), bases[0]
+    (uv,) = re.findall(r"(?m)^COPY --from=(\S+) /uv /usr/local/bin/uv$", dockerfile)
+    assert re.fullmatch(rf"ghcr\.io/astral-sh/uv:\d+\.\d+\.\d+{digest}", uv), uv
+
+
 def test_deploy_script_guards_publishing(tmp_path):
     done, calls = run_deploy(tmp_path, make_repo(tmp_path, publishing="on"), "--dry-run")
     assert done.returncode != 0

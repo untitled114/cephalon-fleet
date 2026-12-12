@@ -1,33 +1,23 @@
 # The linters of scripts/check.sh, at the same versions, on each commit: `pre-commit install`.
 # Each hook is pinned by commit (its tag beside it). The tests run in scripts/check.sh and CI.
 repos:
-  # Amir, Axiom's machinery and Atlas: ruff 0.17.2. Each file follows its own project's settings
-  # (amir/pyproject.toml, else the top pyproject.toml).
+  # Every project: ruff 0.17.7. Each file follows its own project's settings (amir/pyproject.toml,
+  # lumen-bot/pyproject.toml, else the top pyproject.toml).
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: f368fb366ff7f2f808dd324b83a6d32267799e19 # frozen: v0.17.2
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4 # frozen: v0.17.7
     hooks:
       - id: ruff-check
-        files: ^(amir|axiom|atlas|tests)/
+        files: ^(amir|lumen-bot|axiom|atlas|tests)/
       - id: ruff-format
-        files: ^amir/
-  # Lumen: ruff 0.9.7, with lumen-bot/pyproject.toml.
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: efa716b1aab63601b256afc0cda469f0f7606759 # frozen: v0.9.7
-    hooks:
-      - id: ruff
-        name: ruff check 0.9.7 (lumen-bot)
-        files: ^lumen-bot/
-      - id: ruff-format
-        name: ruff format 0.9.7 (lumen-bot)
-        files: ^lumen-bot/
+        files: ^(amir|lumen-bot)/
   # Axiom's machinery and Atlas: black and isort, with the top pyproject.toml.
   - repo: https://github.com/psf/black-pre-commit-mirror
-    rev: c53240a7f974b3707e13eac6710542cc96a2d61a # frozen: 24.10.0
+    rev: 0982bca89b7560234c1b1ff8f3144ef4165c232c # frozen: 26.12.0
     hooks:
       - id: black
         files: ^(axiom|atlas|tests)/
   - repo: https://github.com/pycqa/isort
-    rev: c655831799765e9593989ee12faba13b6ca391a5 # frozen: 5.13.2
+    rev: 9f905615631c545f5aea2516508109350d1d2f7d # frozen: 9.0.2
     hooks:
       - id: isort
         files: ^(axiom|atlas|tests)/

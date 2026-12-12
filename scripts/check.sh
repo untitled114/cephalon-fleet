@@ -6,7 +6,7 @@
 # Every project's stage builds its environment under .ci/ from pinned requirements only, on a
 # uv-managed Python, so a laptop and CI resolve the same interpreter and packages.
 #   amir    Amir's own project: tests with his coverage gate, ruff check and format
-#   lumen   Lumen's own project: tests at 96% coverage, ruff 0.9.7 check and format
+#   lumen   Lumen's own project: tests at 96% coverage, ruff check and format
 #   axiom   Axiom's machinery on Python 3.11 with pinned versions: its tests at 96% coverage,
 #           black, isort and ruff
 #   atlas   Atlas on Python 3.12 with pinned versions: his tests at 96% coverage, black, isort
@@ -22,6 +22,11 @@ export UV_PYTHON_PREFERENCE=only-managed
 # Every pytest run loads scripts/check_no_skips.py: a skipped test fails its stage.
 export PYTHONPATH="$ROOT/scripts"
 PYTEST=(-m pytest -q -p no:cacheprovider -p check_no_skips)
+# Each stage runs one exact Python release, so a new release changes nothing until a commit
+# changes it here. Lumen's and Amir's are their projects' .python-version (uv sync reads Amir's).
+# The linters come from each stage's pinned requirements, as the tests do.
+PY_AXIOM="3.11.16"
+PY_ATLAS="3.12.14"
 
 ALL_STAGES=(amir lumen axiom atlas shell)
 stage="all"
@@ -52,36 +57,36 @@ run_amir() {
 
 run_lumen() {
     local py
-    py="$(mkenv lumen 3.12 lumen-bot/constraints.txt)" || return 1
+    py="$(mkenv lumen "$(<"$ROOT/lumen-bot/.python-version")" lumen-bot/constraints.txt)" || return 1
     cd "$ROOT/lumen-bot" &&
         "$py" "${PYTEST[@]}" tests \
             --cov=. --cov-report=term-missing:skip-covered --cov-fail-under=96 &&
-        uvx --quiet ruff@0.9.7 check . &&
-        uvx --quiet ruff@0.9.7 format --check .
+        "$py" -m ruff check . &&
+        "$py" -m ruff format --check .
 }
 
 run_axiom() {
     local py
-    py="$(mkenv axiom 3.11 axiom/requirements.txt)" || return 1
+    py="$(mkenv axiom "$PY_AXIOM" axiom/requirements.txt)" || return 1
     cd "$ROOT" &&
         uv pip check --python "$py" &&
         "$py" "${PYTEST[@]}" tests/axiom/machinery \
             --cov=axiom --cov-report=term-missing:skip-covered --cov-fail-under=96 &&
-        uvx --quiet black@24.10.0 --check --quiet axiom tests &&
-        uvx --quiet isort@5.13.2 --check-only --quiet axiom tests &&
-        uvx --quiet ruff@0.17.2 check --quiet axiom tests
+        "$py" -m black --check --quiet axiom tests &&
+        "$py" -m isort --check-only --quiet axiom tests &&
+        "$py" -m ruff check --quiet axiom tests
 }
 
 run_atlas() {
     local py
-    py="$(mkenv atlas 3.12 atlas/requirements.txt)" || return 1
+    py="$(mkenv atlas "$PY_ATLAS" atlas/requirements.txt)" || return 1
     cd "$ROOT" &&
         uv pip check --python "$py" &&
         "$py" "${PYTEST[@]}" tests/atlas_public \
             --cov=atlas --cov-report=term-missing:skip-covered --cov-fail-under=96 &&
-        uvx --quiet black@24.10.0 --check --quiet atlas tests/atlas_public &&
-        uvx --quiet isort@5.13.2 --check-only --quiet atlas tests/atlas_public &&
-        uvx --quiet ruff@0.17.2 check --quiet atlas tests/atlas_public
+        "$py" -m black --check --quiet atlas tests/atlas_public &&
+        "$py" -m isort --check-only --quiet atlas tests/atlas_public &&
+        "$py" -m ruff check --quiet atlas tests/atlas_public
 }
 
 run_shell() {

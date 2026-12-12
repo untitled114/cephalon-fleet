@@ -55,5 +55,6 @@ event logs.
 
 ## Running
 
-Python 3.12: `pip install .`, then `python bot.py` with the environment above. A `Dockerfile` is
-included.
+Python 3.12, the release in `.python-version`: `uv pip install -r pyproject.toml -c constraints.txt`
+installs the versions his tests run, then `python bot.py` with the environment above. The
+`Dockerfile` does the same.

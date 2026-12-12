@@ -1,4 +1,5 @@
 import asyncio
+import importlib.metadata
 import inspect
 import logging
 import subprocess
@@ -1269,3 +1270,18 @@ async def test_a_resume_does_not_wait(monkeypatch: pytest.MonkeyPatch):
 def test_voice_waits_up_to_eight_seconds() -> None:
     default = inspect.signature(DiscordPlayer.__init__).parameters["hear_wait"].default
     assert default == 8.0
+
+
+def test_davey_is_a_release_line_discord_py_drives():
+    # davey 0.2 stopped installing new keys in process_commit and process_welcome: the caller has
+    # to call prepare_transition too. discord.py 2.7.1's gateway calls only the first two, so under
+    # davey 0.2 Amir would join a call and then have no key to encrypt his voice with. davey moves
+    # to 0.2 only with a discord.py that prepares transitions.
+    import discord.gateway
+
+    davey_line = tuple(int(part) for part in importlib.metadata.version("davey").split(".")[:2])
+    if davey_line >= (0, 2):
+        assert "prepare_transition" in inspect.getsource(discord.gateway), (
+            f"davey {importlib.metadata.version('davey')} needs a discord.py that calls "
+            f"prepare_transition; discord.py {discord.__version__} does not"
+        )

@@ -221,8 +221,9 @@ this way.
 
 ## Runtime and dependencies
 
-- **Python 3.12**: `requires-python = ">=3.12,<3.13"`, and the image uses
-  `python:3.12-slim-bookworm`.
+- **Python 3.12**: `requires-python = ">=3.12,<3.13"`. The image and the tests run one exact
+  release, the one in `.python-version`: the image's `python:3.12.16-slim-bookworm` and `uv` image
+  are pinned by digest, so a rebuilt image under the same tag changes nothing until a commit does.
 - **[uv](https://docs.astral.sh/uv/)** manages the environment. Versions are locked in `uv.lock`,
   and the image installs from it with `--frozen`.
 - **FFmpeg** is required at run time: it validates and plays the clips. The image brings Debian's
@@ -687,7 +688,7 @@ To update, run `scripts/deploy.sh` again from your machine.
   <https://docs.discord.com/developers/events/gateway> (gateway URL) and
   <https://docs.discord.com/developers/topics/voice-connections> (voice endpoint and UDP).
 - **At build time only:**
-  - Docker Hub (`python:3.12-slim-bookworm`)
+  - Docker Hub (`python:3.12.16-slim-bookworm`, by digest)
   - `ghcr.io` (the `uv` image)
   - `deb.debian.org` (FFmpeg)
   - PyPI (`pypi.org` and `files.pythonhosted.org`)

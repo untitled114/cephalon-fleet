@@ -6,6 +6,16 @@ pythonpath = [".", "axiom"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    # A deprecation fails the run while it is still only a warning, so the code moves off it
+    # before a release removes it. Later entries win.
+    "error::DeprecationWarning",
+    "error::PendingDeprecationWarning",
+    "error::FutureWarning",
+    # discord.py 2.7.1 imports the stdlib audioop module, deprecated on Python 3.12; it uses the
+    # audioop-lts package from Python 3.13 on.
+    "ignore:'audioop' is deprecated:DeprecationWarning:discord.player",
+]
 
 [tool.coverage.run]
 branch = true

@@ -9,7 +9,7 @@ dependencies = [
     "websockets>=13.0",
     "structlog>=24.4",
     "pyyaml>=6.0",
-    "anthropic>=1.8.0,<2",  # the optional AI layer's SDK
+    "anthropic>=2.20,<3",  # the optional AI layer's SDK
 ]
 
 [project.optional-dependencies]
@@ -19,7 +19,7 @@ dev = [
     "pytest-cov>=5.0",
     "respx>=0.21",
     "time-machine>=2.13",
-    "ruff>=0.8,<0.17",  # capped: new ruff releases change rule defaults
+    "ruff>=0.17.7,<0.18",  # capped: new ruff releases change rule defaults
 ]
 
 [tool.setuptools]
@@ -34,6 +34,17 @@ build-backend = "setuptools.build_meta"
 # is easy to forget and fails silently open (test collected but body skipped).
 # auto mode runs every async def test as a coroutine test automatically.
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    # A deprecation fails the run while it is still only a warning, so the code moves off it
+    # before a release removes it. Later entries win.
+    "error::DeprecationWarning",
+    "error::PendingDeprecationWarning",
+    "error::FutureWarning",
+    # discord.py 2.7.1 imports the stdlib audioop module, deprecated on Python 3.12; it uses the
+    # audioop-lts package from Python 3.13 on.
+    "ignore:'audioop' is deprecated:DeprecationWarning:discord.player",
+]
 
 [tool.ruff]
 target-version = "py310"
