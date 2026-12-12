@@ -1,0 +1,60 @@
+# Monthly checks for minor and patch updates, each folder's grouped into one pull request; major
+# versions are planned work, so they are ignored here. This repository is exported from a private
+# one, so the pull requests are not merged here: their updates go into the next export.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: uv
+    directory: /amir
+    schedule:
+      interval: monthly
+    groups:
+      amir:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: pip
+    directory: /lumen-bot
+    schedule:
+      interval: monthly
+    groups:
+      lumen:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: pip
+    directory: /axiom
+    schedule:
+      interval: monthly
+    groups:
+      axiom:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: pip
+    directory: /atlas
+    schedule:
+      interval: monthly
+    groups:
+      atlas:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

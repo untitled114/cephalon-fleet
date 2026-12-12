@@ -1,4 +1,4 @@
-"""A pytest plugin scripts/check.sh loads in every stage: a skipped test fails the run.
+"""A pytest plugin scripts/check.sh loads in every test run: a skipped test fails the run.
 
 A skip means a check that never ran (a missing tool, a tree that is not a git checkout), and a
 run that passes around it would read as proof it had. Expected failures (xfail) ran and are

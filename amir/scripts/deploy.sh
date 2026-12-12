@@ -59,17 +59,20 @@ Nothing was deployed."
 # the file (a new inode), so a running container keeps reading the old one. A config-only change
 # (publishing on or off) leaves the image and compose.yaml unchanged, and without
 # --force-recreate compose would keep that container.
+# shellcheck disable=SC2016 # the single-quoted part runs on the server: its $ expands there
 REMOTE_COMMAND="cd $DEPLOY_DIR && "'had_old=0 && if docker image inspect amir-beckett:latest >/dev/null 2>&1; then docker image tag amir-beckett:latest amir-beckett:outgoing && had_old=1; fi && docker compose build && if [ "$had_old" = 1 ]; then if [ "$(docker image inspect -f "{{.Id}}" amir-beckett:outgoing)" != "$(docker image inspect -f "{{.Id}}" amir-beckett:latest)" ]; then docker image tag amir-beckett:outgoing amir-beckett:previous; fi && docker image rm amir-beckett:outgoing >/dev/null; fi && docker compose up -d --force-recreate'
 
 # The free bytes of the disk the server folder is on (the home's, before a first deploy).
 SPACE_COMMAND="cd $DEPLOY_DIR 2>/dev/null; df -B1 --output=avail . | tail -n 1"
 # Amir's own untagged images, newest first as docker lists them: all but the first three go, by id.
 # The project label keeps this off every other image; a tagged one is never untagged, so never here.
+# shellcheck disable=SC2016 # it runs on the server: its $ expands there
 CLEANUP_COMMAND='images="$(docker image ls -q --no-trunc --filter dangling=true --filter label=com.docker.compose.project=amir-beckett | awk "!seen[\$0]++" | tail -n +4)" && { [ -z "$images" ] || docker image rm $images; } && docker builder prune -f --max-used-space 1gb'
 
 # The free bytes as a number, or a failure.
 free_bytes() {
     local said
+    # shellcheck disable=SC2029 # the command, folder included, is built here on purpose
     said="$(ssh "$DEPLOY_SERVER" "$SPACE_COMMAND" | tr -d '[:space:]')" || return 1
     [[ "$said" =~ ^[0-9]{1,18}$ ]] || return 1
     echo "$said"
@@ -127,13 +130,14 @@ fi
 # --delete removes files deleted here (a removed greeting clip, say), but never an excluded path
 # on the server. A leading "/" anchors a pattern at the repo root; no trailing "/", so a
 # symlinked .venv is excluded as well as a real one. "/.*/" keeps every hidden folder at the root
-# (git, tool caches, local working state) off the server; nothing tracked lives in one. The first matching rule wins, so the
-# .env.example include must come before the .env* exclude (.env, .env.local, .envrc ...).
+# (git, tool caches, local working state) off the server; nothing tracked lives in one. The first
+# matching rule wins, so the .env.example include must come before the .env* exclude (.env,
+# .env.local, .envrc ...).
 # --chmod makes every synced file world-readable (folders searchable), so the container's UID
 # 10001 can read config/amir.toml and the clips whatever their local mode. None of it is secret:
 # the token never leaves the server's own .env.
 rsync_args=(
-    --archive --compress --delete --chmod=Do+rx,Fo+r
+    --archive --compress --delete '--chmod=Do+rx,Fo+r'
     --include=/.env.example
     '--exclude=.env*'
     --exclude=/scripts/.deploy.env
@@ -169,8 +173,10 @@ if [[ $dry_run -eq 1 ]]; then
     exit 0
 fi
 echo "deploy: building and starting on $DEPLOY_SERVER"
+# shellcheck disable=SC2029 # the command, folder included, is built here on purpose
 ssh "$DEPLOY_SERVER" "$REMOTE_COMMAND"
 # Amir runs by now, so a cleanup that fails is said and nothing more.
+# shellcheck disable=SC2029 # the command is sent as written here, on purpose
 ssh "$DEPLOY_SERVER" "$CLEANUP_COMMAND" ||
     echo "deploy: the cleanup failed; Amir is deployed all the same." >&2
 if after="$(free_bytes)"; then

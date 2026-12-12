@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # The definition of "passing" for this repository. CI runs exactly this script.
 #
-#   scripts/check.sh [--stage amir|lumen|axiom|atlas|all]     (default: all)
+#   scripts/check.sh [--stage amir|lumen|axiom|atlas|shell|all]     (default: all)
 #
-# Every stage builds its environment under .ci/ from pinned requirements only, on a uv-managed
-# Python, so a laptop and CI resolve the same interpreter and packages.
+# Every project's stage builds its environment under .ci/ from pinned requirements only, on a
+# uv-managed Python, so a laptop and CI resolve the same interpreter and packages.
 #   amir    Amir's own project: tests with his coverage gate, ruff check and format
 #   lumen   Lumen's own project: tests at 96% coverage, ruff 0.9.7 check and format
 #   axiom   Axiom's machinery on Python 3.11 with pinned versions: its tests at 96% coverage,
 #           black, isort and ruff
 #   atlas   Atlas on Python 3.12 with pinned versions: his tests at 96% coverage, black, isort
 #           and ruff
+#   shell   shellcheck 0.11.0 on every shell script git tracks
+# Every run first checks that CI has one job for each of these stages, so none is left out of CI.
 # A skipped test fails its stage. Exit status 0 only if every selected stage passes.
 set -uo pipefail
 
@@ -21,11 +23,12 @@ export UV_PYTHON_PREFERENCE=only-managed
 export PYTHONPATH="$ROOT/scripts"
 PYTEST=(-m pytest -q -p no:cacheprovider -p check_no_skips)
 
+ALL_STAGES=(amir lumen axiom atlas shell)
 stage="all"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --stage) stage="${2:?--stage needs a name}"; shift ;;
-        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
     shift
@@ -81,11 +84,37 @@ run_atlas() {
         uvx --quiet ruff@0.17.2 check --quiet atlas tests/atlas_public
 }
 
-case "$stage" in
-    all) stages=(amir lumen axiom atlas) ;;
-    amir|lumen|axiom|atlas) stages=("$stage") ;;
-    *) echo "unknown stage: $stage" >&2; exit 2 ;;
-esac
+run_shell() {
+    cd "$ROOT" &&
+        git ls-files -z '*.sh' | xargs -0 uvx --quiet --from shellcheck-py==0.11.0.1 shellcheck
+}
+
+# CI runs one job per stage, from its own list in ci.yml: a stage missing there would never run
+# in CI. The list is read in its one-line form, `stage: [a, b]`; any other form fails, and says so.
+ci_runs_every_stage() {
+    local listed
+    listed="$(sed -n 's/^ *stage: \[\(.*\)\]$/\1/p' "$ROOT/.github/workflows/ci.yml" |
+        tr -d ' ' | tr ',' ' ')"
+    if [[ -z "$listed" ]]; then
+        echo "ci.yml: no one-line 'stage: [...]' list found (this script reads only that form)" >&2
+        return 1
+    fi
+    if [[ "$listed" != "${ALL_STAGES[*]}" ]]; then
+        echo "CI's jobs ($listed) are not this script's stages (${ALL_STAGES[*]})" >&2
+        return 1
+    fi
+}
+
+stages=()
+if [[ "$stage" == all ]]; then
+    stages=("${ALL_STAGES[@]}")
+else
+    for s in "${ALL_STAGES[@]}"; do
+        [[ "$s" == "$stage" ]] && stages=("$s")
+    done
+fi
+[[ ${#stages[@]} -gt 0 ]] || { echo "unknown stage: $stage" >&2; exit 2; }
+ci_runs_every_stage || { echo "FAILED: CI's jobs"; exit 1; }
 
 failed=()
 for s in "${stages[@]}"; do

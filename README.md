@@ -107,15 +107,30 @@ shadow mode, each message labelled `[shadow]`; `ATLAS_SHADOW=off` drops the labe
   tests play NASA's public-domain recording of Neil Armstrong's first words on the Moon. Atlas's
   are recordings of a throwaway virtual machine set up for them and destroyed after (its units,
   containers, journal, database and web pages), and of two public domains' certificates.
-- **One definition of passing.** `scripts/check.sh` builds each project's environment from pinned
-  requirements on a uv-managed Python, runs its tests with a 96% coverage gate (a skipped test fails
-  the run), then its linters. CI runs the same script on a clean checkout, with its actions pinned
-  by commit.
 - **Optional parts stay optional.** Lumen's conversational layer is a separate component: he loads
   it only where it's installed and runs on his rules without it, as he does here. Axiom's registry
   of rules is empty without the private add-on, and his machinery is tested without it here. Atlas
   builds only the checks his watch list configures; a private add-on can add more, and he runs and
   is tested without it here.
+
+## How a change ships
+
+- **One definition of passing.** `scripts/check.sh` builds each project's environment from pinned
+  requirements on a uv-managed Python, runs its tests with a 96% coverage gate (a skipped test fails
+  the run), then its linters, and runs shellcheck on every shell script. CI runs the same script on
+  a clean checkout of each push to main, one job per stage, with its actions pinned by commit. Once
+  installed (`pre-commit install`), the hooks in `.pre-commit-config.yaml` run the same linters, at
+  the same versions, before each commit.
+- **Scanned before it is published.** The services are developed in a private repository, and
+  their public parts are exported here. Before an export is pushed, its tree is scanned for secrets
+  and private details by several scanners, each proven to run on a known sample. Dependabot's
+  monthly pull requests are not merged here: their updates go into the next export.
+- **Gated deploys.** A deploy follows passing checks and a dry run; CI never deploys. Amir's deploy
+  script stops before copying anything when the server's free disk is under its floor
+  (`AMIR_MIN_FREE_GB`, 11 GB unless set), or when the config turns publishing on without
+  `--allow-publishing`, and keeps the image it replaces for a rollback. His README gives the
+  [backup, restore and rollback steps](amir/README.md#backup-recovery-and-rollback); a backup is a
+  consistent copy taken through SQLite's online backup API while he runs.
 
 ## Running the checks
 
@@ -124,12 +139,15 @@ Run them from a git clone (Amir's packaging tests read the repository's git inde
 script's tests).
 
 ```bash
-scripts/check.sh                 # all four
+scripts/check.sh                 # every stage
 scripts/check.sh --stage amir    # or one of them
 scripts/check.sh --stage lumen
 scripts/check.sh --stage axiom
 scripts/check.sh --stage atlas
+scripts/check.sh --stage shell
 ```
+
+To run the same linters before each commit: `pre-commit install`.
 
 ## Layout
 
@@ -145,4 +163,5 @@ tests/       the tests of Axiom's machinery and of Atlas, and the captures and r
 ## Licence
 
 MIT: see [LICENSE](LICENSE). Captured third-party data in the test fixtures belongs to its owners:
-see [amir/THIRD_PARTY.md](amir/THIRD_PARTY.md), and for Axiom's the note in [his README](axiom/README.md#tests).
+see [amir/THIRD_PARTY.md](amir/THIRD_PARTY.md), and for Axiom's the note in
+[his README](axiom/README.md#tests).

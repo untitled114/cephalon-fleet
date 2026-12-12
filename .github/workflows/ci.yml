@@ -1,20 +1,26 @@
-# The definition of "passing" is scripts/check.sh; this workflow only runs it, on a clean
-# checkout of exactly what was pushed.
+# The definition of "passing" is scripts/check.sh; this workflow only runs it, one job per stage,
+# on a clean checkout of exactly what was pushed to main. Changes arrive here as exports from a
+# private repository, so pull requests (Dependabot's included) are not merged here and not built.
 name: ci
 
 on:
   push:
-  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   check:
+    name: ${{ matrix.stage }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [amir, lumen, axiom, atlas, shell]
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
@@ -23,4 +29,6 @@ jobs:
           checksum: "eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220"
           enable-cache: false
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg rsync tzdata python3
-      - run: scripts/check.sh --stage all
+      - run: scripts/check.sh --stage "$STAGE"
+        env:
+          STAGE: ${{ matrix.stage }}
