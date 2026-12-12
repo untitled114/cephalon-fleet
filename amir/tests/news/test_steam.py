@@ -27,6 +27,10 @@ KEYWORDS = [
     "merch",
     "plush",
     "alienware",
+    "giveaway",
+    "ticket",
+    "sale",
+    "vote",
 ]
 EXPECTED = {
     '"Devourer" Single Release': "single release",

@@ -38,7 +38,7 @@ REPORT = parse_report(
     last_modified="Mon, 30 Nov 2026 01:17:32 GMT",
     read=START + 2 * HOUR,  # the rig reads it again before each poll
 )
-ON = RotationsSettings(enabled=True, acrithis=True)
+ON = RotationsSettings(descendia=[], enabled=True, acrithis=True)
 NAME = "Acrithis (reported by players)"
 VALUE = (
     "Exilus Warframe Adapter\nExilus Weapon Adapter\nForma\n10,000 Kuva\nShotgun Riven Mod\n\n"
@@ -124,7 +124,7 @@ async def test_it_is_edited_in_when_the_report_has_settled(acri, caplog):
 
 async def test_a_post_made_before_this_version_gets_it_too(acri):
     """The week was posted, with Teshin, by a version that knew no Acrithis."""
-    r = acri(settings=RotationsSettings(enabled=True))
+    r = acri(settings=RotationsSettings(descendia=[], enabled=True))
     await r.poll(CIRCUIT, STEEL)
     r = await r.at(READY).restart(settings=ON, report=REPORT)
     await r.poll(CIRCUIT, STEEL)
@@ -133,7 +133,7 @@ async def test_a_post_made_before_this_version_gets_it_too(acri):
 
 async def test_an_old_teshin_edit_that_kept_no_card_is_not_lost(acri):
     """The week was edited by a version whose outbox row still holds the card without Teshin."""
-    r = acri(when=START + HOUR + MINUTE, settings=RotationsSettings(enabled=True))
+    r = acri(when=START + HOUR + MINUTE, settings=RotationsSettings(descendia=[], enabled=True))
     await r.poll(CIRCUIT, None)
     row = await r.row(KEY)
     await r.poll(CIRCUIT, STEEL)
@@ -149,7 +149,7 @@ async def test_an_old_teshin_edit_that_kept_no_card_is_not_lost(acri):
 async def test_an_old_teshin_edit_waits_for_teshin_to_be_known_again(acri, steel):
     """As above, but at first the community feed has no Teshin of this week: his field must not be
     lost to Acrithis's."""
-    r = acri(when=START + HOUR + MINUTE, settings=RotationsSettings(enabled=True))
+    r = acri(when=START + HOUR + MINUTE, settings=RotationsSettings(descendia=[], enabled=True))
     await r.poll(CIRCUIT, None)
     row = await r.row(KEY)
     await r.poll(CIRCUIT, STEEL)
@@ -210,7 +210,9 @@ async def test_a_restart_never_edits_it_again(acri):
     assert r.channel.edit_attempts == 1
 
 
-@pytest.mark.parametrize("settings", [RotationsSettings(enabled=True), RotationsSettings()])
+@pytest.mark.parametrize(
+    "settings", [RotationsSettings(descendia=[], enabled=True), RotationsSettings(descendia=[])]
+)
 async def test_switched_off_nothing_is_shown(acri, settings):
     r = acri(report=REPORT, settings=settings)
     for hours in (1, 5, 30):

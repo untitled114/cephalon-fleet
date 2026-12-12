@@ -13,4 +13,4 @@ hand-edit these. Derive edge-case fixtures (malformed, truncated, missing fields
 | `steam_getnewsforapp_announcements.json` | https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=230410&count=20&maxlength=300&feeds=steam_community_announcements | 200 |
 | `wfcd_items_names.json` | https://api.warframestat.us/items/?only=uniqueName,name (captured 2026-10-24 ~21:40 EDT) | 200 |
 
-Public copy: some characters in these captures are written as escapes (JSON's \uXXXX, XML's &#N;); every file decodes to the recorded text.
+Public copy: some characters in these captures are written as escapes (JSON's \uXXXX, HTML's and XML's &#N;); every file decodes to the recorded text.

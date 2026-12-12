@@ -17,6 +17,7 @@ class FakeChannel:
         self.messages: list[tuple[int, list[Card]]] = []
         self.shown: dict[int, list[Card]] = {}
         self.edits: list[tuple[int, Card]] = []
+        self.edited: list[tuple[int, list[Card]]] = []
         self.attempts = self.edit_attempts = self.lookups = 0
         self.error: Exception | None = None
         self.edit_error: Exception | None = None
@@ -57,9 +58,9 @@ class FakeChannel:
             raise self.edit_error
         if message_id not in self.shown:
             raise MessageMissing("404 Unknown Message")
-        (card,) = cards
-        self.shown[message_id] = [card]
-        self.edits.append((message_id, card))
+        self.shown[message_id] = list(cards)
+        self.edits.append((message_id, cards[0]))  # the post's own card
+        self.edited.append((message_id, list(cards)))  # every card of the message
         return SendResult("sent", message_id)
 
     async def find_recent(

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from itertools import count
@@ -105,13 +105,16 @@ class FollowUp:
         )
         return replace(latest, status="sent", message_id=found)
 
-    async def edit(self, key: str, message_id: int | None, card: Card) -> bool:
-        """Edit a post. False: it failed, and may succeed on a later tick."""
+    async def edit(
+        self, key: str, message_id: int | None, card: Card, extra: Sequence[Card] = ()
+    ) -> bool:
+        """Edit a post: `card`, then the `extra` cards that share its message. False: it failed,
+        and may succeed on a later tick."""
         if self.stalled:
             return False
         try:
             async with self._discord(key):
-                await self._writer.edit(self._channel, message_id or 0, cards=[card])
+                await self._writer.edit(self._channel, message_id or 0, cards=[card, *extra])
         except MessageMissing:
             self._log.info("%s is gone key=%s; left alone", self._what, key)
             return True

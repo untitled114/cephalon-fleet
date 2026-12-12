@@ -214,17 +214,30 @@ def _is_bullet(entry: str) -> bool:
 
 
 def _spaced(lines: list[str]) -> list[str]:
-    """A blank line (a leading newline) where a paragraph meets a bullet list, either way.
+    """A blank line (a leading newline) where a paragraph meets a bullet list, either way, and
+    between two paragraphs (sections must never read as one block).
 
-    A heading already carries its own blank line before it and stays tight to what follows.
+    A heading already carries its own blank line before it and stays tight to what follows; the
+    items of a list, and a run of links, stay together.
     """
     out: list[str] = []
     for entry in lines:
         if out and not entry.startswith("\n") and not _is_heading(out[-1]):
-            if _is_bullet(entry) != _is_bullet(out[-1]):
+            kind = _line_kind(entry)
+            if kind != _line_kind(out[-1]) or kind == "paragraph":
                 entry = "\n" + entry
         out.append(entry)
     return out
+
+
+_LINK_LINE = re.compile(r"^(?:https?://\S+|\(\d+ more links? in the announcement\))$")
+
+
+def _line_kind(line: str) -> str:
+    """A line as _spaced groups it: a bullet, a link of a run of links, or a paragraph."""
+    if _is_bullet(line):
+        return "bullet"
+    return "link" if _LINK_LINE.match(line.strip()) else "paragraph"
 
 
 def structured_excerpt(raw_html: str, limit: int = FORUM_EXCERPT_CHARS) -> str:

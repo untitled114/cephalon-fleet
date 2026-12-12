@@ -393,6 +393,15 @@ class NewsItemRepo:
             (source_id, external_id),
         )
 
+    async def titles_queued_since(self, since: datetime, *, other_than: str) -> list[str]:
+        """Titles of items queued for posting by sources other than `other_than` since `since`."""
+        async with self._db.conn.execute(
+            "SELECT title FROM news_items WHERE status = 'queued' AND source_id != ?"
+            " AND first_seen_at >= ? AND title IS NOT NULL",
+            (other_than, to_db_time(since)),
+        ) as cur:
+            return [row[0] for row in await cur.fetchall()]
+
     async def url_seen(self, canonical_url: str) -> bool:
         """True if any source already has an item at this URL. An empty URL is never seen."""
         if not canonical_url:
@@ -773,6 +782,42 @@ class ItemNameRepo:
         ) as cur:
             row = await cur.fetchone()
         return from_db_time(row["value"]) if row else None
+
+
+EXPORT_INDEX_KEY = "export_names_index"
+
+
+class ExportNameRepo:
+    """The official export's names, with the hash of the index they came from."""
+
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    async def replace_all(self, names: Mapping[str, str], index_hash: str) -> None:
+        """Swap in the names of a new export, all or nothing."""
+        async with self._db.transaction() as conn:
+            await conn.execute("DELETE FROM export_names")
+            await conn.executemany(
+                "INSERT INTO export_names (unique_name, name) VALUES (?, ?)", list(names.items())
+            )
+            await conn.execute(
+                "INSERT INTO kv (key, value) VALUES (?, ?)"
+                " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                (EXPORT_INDEX_KEY, index_hash),
+            )
+
+    async def all(self) -> dict[str, str]:
+        async with self._db.conn.execute("SELECT unique_name, name FROM export_names") as cur:
+            rows = await cur.fetchall()
+        return {row["unique_name"]: row["name"] for row in rows}
+
+    async def index_hash(self) -> str | None:
+        """The hash of the index the stored names came from; None if there are none."""
+        async with self._db.conn.execute(
+            "SELECT value FROM kv WHERE key = ?", (EXPORT_INDEX_KEY,)
+        ) as cur:
+            row = await cur.fetchone()
+        return row["value"] if row else None
 
 
 VOICE_HOLD_KEY = "voice_hold"

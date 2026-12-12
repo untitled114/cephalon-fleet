@@ -98,9 +98,10 @@ class Rig:
         self, feed: Any, index: ItemNameIndex, texts: Any = None, *, whole: bool = True
     ) -> None:
         """One poll: the feed as a fixture, as alerts (() for none), or unreadable (None). The
-        outbox has not had its turn yet: the process may still stop in between."""
+        community feed's texts: none given, it could not be read. The outbox has not had its
+        turn yet: the process may still stop in between."""
         alerts = alerts_in(feed) if isinstance(feed, str) else feed
-        await self.service.tick(alerts, texts or {}, index, whole=whole)
+        await self.service.tick(alerts, texts, index, whole=whole)
 
     async def poll(
         self, feed: Any, index: ItemNameIndex, texts: Any = None, *, whole: bool = True

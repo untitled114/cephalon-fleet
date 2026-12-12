@@ -7,4 +7,4 @@ posted, and 15:37 EDT. Its full patch-notes text is what
 `tests/publishing/test_structured_excerpt.py` tests the structured excerpts on.
 Never hand-edit it.
 
-Public copy: some characters in these captures are written as escapes (JSON's \uXXXX, XML's &#N;); every file decodes to the recorded text.
+Public copy: some characters in these captures are written as escapes (JSON's \uXXXX, HTML's and XML's &#N;); every file decodes to the recorded text.

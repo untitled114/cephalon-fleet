@@ -27,7 +27,10 @@ def test_targets_come_from_example_config(cap):
     news = cap.targets(CONFIG, "news")
     assert [name for name, _ in news] == [
         "forum_pc_update_notes.rss.xml",
+        "patch_notes_pc.html",
         "steam_getnewsforapp_announcements.json",
+        "news_en.html",
+        "official_worldstate_news.json",
     ]
     assert cap.targets(CONFIG, "all") == worldstate + news
 

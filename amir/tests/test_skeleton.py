@@ -1,7 +1,7 @@
 def test_version():
     import amir
 
-    assert amir.__version__ == "0.2.0"
+    assert amir.__version__ == "0.3.0"
 
 
 def test_real_fixtures_present(captured, voice_clip):

@@ -36,6 +36,7 @@ wiki, by its contributors, under
 repository's, covers this file.
 
 The other captures in `tests/fixtures/captured/` are responses of public services: Warframe's official
-feed and forum and its announcements on Steam (Digital Extremes), the community feed and item list at
+feed, forum, website (patch notes and news) and public export, and its announcements on Steam
+(Digital Extremes), the community feed and item list at
 warframestat.us (WFCD), and copies of both feeds kept by the Wayback Machine (web.archive.org). They
 are there to test against, belong to their owners and are not covered by the repository's licence.

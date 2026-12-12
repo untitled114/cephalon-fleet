@@ -109,4 +109,4 @@ The same two captures as `official_alerts_today.json` and the others of that mom
   (comments cut). The server's `Last-Modified` with it was `Mon, 30 Nov 2026 01:17:32 GMT`. Its licence is
   in `THIRD_PARTY.md`.
 
-Public copy: some characters in these captures are written as escapes (JSON's \uXXXX, XML's &#N;); every file decodes to the recorded text.
+Public copy: some characters in these captures are written as escapes (JSON's \uXXXX, HTML's and XML's &#N;); every file decodes to the recorded text.

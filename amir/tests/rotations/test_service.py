@@ -184,16 +184,18 @@ async def test_no_channel_queues_nothing_and_burns_no_week(rig):
 
 
 async def test_switched_off_queues_nothing_and_burns_no_week(rig):
-    r = rig(START + MINUTE, settings=RotationsSettings())
+    r = rig(START + MINUTE, settings=RotationsSettings(descendia=[]))
     await r.poll(CIRCUIT, STEEL)
     assert await nothing_written(r)
 
-    on = await r.restart(settings=RotationsSettings(enabled=True))
+    on = await r.restart(settings=RotationsSettings(descendia=[], enabled=True))
     await on.poll(CIRCUIT, STEEL)
     assert on.posts_out() == [(TITLE, START)]
 
 
-@pytest.mark.parametrize("changes", [{"has_channel": False}, {"settings": RotationsSettings()}])
+@pytest.mark.parametrize(
+    "changes", [{"has_channel": False}, {"settings": RotationsSettings(descendia=[])}]
+)
 async def test_a_post_made_before_is_left_alone_while_switched_off(rig, changes):
     r = rig(START + HOUR)
     await r.poll(CIRCUIT, None)
@@ -238,7 +240,9 @@ async def test_a_first_start_in_the_last_hour_posts_nothing(rig, left, posts):
 
 
 async def test_the_last_hour_is_a_setting(rig):
-    r = rig(END - 5 * HOUR, settings=RotationsSettings(enabled=True, late_min_hours=5))
+    r = rig(
+        END - 5 * HOUR, settings=RotationsSettings(descendia=[], enabled=True, late_min_hours=5)
+    )
     await r.poll(CIRCUIT, STEEL)
 
     assert await nothing_written(r)
@@ -356,7 +360,7 @@ async def test_posts_as_soon_as_teshin_is_there(rig):
 
 @pytest.mark.parametrize("minutes", [0, 1, 10079])
 async def test_the_wait_is_a_setting(rig, minutes):
-    settings = RotationsSettings(enabled=True, wait_minutes=minutes, late_min_hours=0)
+    settings = RotationsSettings(descendia=[], enabled=True, wait_minutes=minutes, late_min_hours=0)
     r = rig(START, settings=settings)
     if minutes:
         r.at(START + minutes * MINUTE - SECOND)
@@ -714,7 +718,7 @@ async def test_a_failed_post_is_queued_again_once_an_hour_until_it_is_out(rig, c
 
 
 async def test_how_often_is_a_setting(rig):
-    r = rig(START + SECOND, settings=RotationsSettings(enabled=True, requeue_hours=3))
+    r = rig(START + SECOND, settings=RotationsSettings(descendia=[], enabled=True, requeue_hours=3))
     await failed(r)
     r.at(START + SECOND + 3 * HOUR - SECOND)
     await r.poll(CIRCUIT, STEEL)
@@ -844,7 +848,9 @@ async def test_the_first_stall_is_the_ticks_last(rig):
 async def test_the_channel_is_searched_as_far_back_as_the_setting_says(rig, others, limit, posts):
     """The other messages are this week's card with other times, which stand for any post in the
     channel (injected fault)."""
-    r = rig(START + HOUR, settings=RotationsSettings(enabled=True, search_limit=limit))
+    r = rig(
+        START + HOUR, settings=RotationsSettings(descendia=[], enabled=True, search_limit=limit)
+    )
     r.channel.lands = 1
     await failed(r)
     r.channel.error = None
@@ -1034,9 +1040,9 @@ async def test_last_weeks_pending_post_never_goes_out_beside_this_weeks(rig):
 @pytest.mark.parametrize(
     "settings,has_channel",
     [
-        (RotationsSettings(), True),
-        (RotationsSettings(enabled=True), False),
-        (RotationsSettings(), False),
+        (RotationsSettings(descendia=[]), True),
+        (RotationsSettings(descendia=[], enabled=True), False),
+        (RotationsSettings(descendia=[]), False),
     ],
 )
 @pytest.mark.parametrize("left", [3 * DAY, LATE, -DAY])
@@ -1062,7 +1068,7 @@ async def test_startup_while_off_waits_for_no_lock_with_nothing_pending(rig, tmp
     """Something else holds the database's write lock (an injected fault)."""
     r = rig(START + HOUR)
     await r.poll(CIRCUIT, STEEL)
-    off = replace(r, settings=RotationsSettings())
+    off = replace(r, settings=RotationsSettings(descendia=[]))
     with contextlib.closing(sqlite3.connect(tmp_path / "amir.sqlite3")) as other:
         other.execute("BEGIN IMMEDIATE")
         async with asyncio.timeout(2):
@@ -1075,7 +1081,7 @@ async def test_switched_off_nothing_goes_out_and_startup_is_quiet_with_nothing_p
     r = await still_pending(rig, START + HOUR)
     r.channel.error = None
 
-    off = await r.restart(settings=RotationsSettings())
+    off = await r.restart(settings=RotationsSettings(descendia=[]))
     caplog.clear()
     with caplog.at_level(logging.INFO, SERVICE):
         off = await off.restart()

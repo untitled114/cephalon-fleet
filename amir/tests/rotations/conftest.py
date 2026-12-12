@@ -90,7 +90,11 @@ class Rig:
     index: ItemNameIndex
     enabled: bool = True
     has_channel: bool = True
-    settings: RotationsSettings = field(default_factory=lambda: RotationsSettings(enabled=True))
+    # Descendia's lines are left out here: these tests are about the post's other parts
+    # (tests/rotations/test_archon.py shows them).
+    settings: RotationsSettings = field(
+        default_factory=lambda: RotationsSettings(enabled=True, descendia=[])
+    )
     channel: FakeChannel = field(default_factory=lambda: FakeChannel(ChannelKey.ROTATIONS))
     report: Any = None  # what the wiki page says about Acrithis, as read last
 

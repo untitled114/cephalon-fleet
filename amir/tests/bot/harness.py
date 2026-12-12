@@ -7,6 +7,7 @@ canary token and container-style paths (/data, /app) that no reply may ever show
 """
 
 import asyncio
+import gzip
 import re
 from collections.abc import Awaitable, Callable, Collection, Sequence
 from dataclasses import dataclass
@@ -24,6 +25,7 @@ from amir.publishing.cards import Card
 from amir.publishing.gate import ChannelKey, SendResult
 from amir.storage.db import Database
 from amir.voice.follow import ChannelView, VoiceCensus
+from amir.worldstate.export import manifest_names, parse_export_index
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "config" / "amir.example.toml"
 TOKEN = "NzAxMDAx.canary-token.never-shown"
@@ -49,7 +51,16 @@ TODAY = Path(__file__).resolve().parents[1] / "fixtures" / "captured" / "2026-11
 OFFICIAL_TODAY = TODAY / "official_poll.json"
 WFCD_TODAY = TODAY / "wfcd_poll.json"
 NOW_TODAY = datetime(2026, 11, 30, 16, 50, 8, tzinfo=UTC)
-NEWS_CAPTURES = {"forum_rss": FORUM_CAPTURE, "steam_news": STEAM_CAPTURE}
+# The patch-notes list was captured later, in the 2026-12-09 folder (paths here are relative to
+# 2026-10-24).
+PATCH_NOTES_CAPTURE = "../2026-12-09/patch_notes_pc.html"
+NEWS_CAPTURES = {
+    "forum_rss": FORUM_CAPTURE,
+    "steam_news": STEAM_CAPTURE,
+    "patch_notes": PATCH_NOTES_CAPTURE,
+    "news_page": "../2026-12-09/news_en.html",
+    "ingame_news": "../2026-12-09/official_worldstate_1310.json",
+}
 
 
 def make_settings(root: Path, ffmpeg: str, *, publishing: bool = False) -> Settings:
@@ -75,8 +86,34 @@ def make_settings(root: Path, ffmpeg: str, *, publishing: bool = False) -> Setti
             # canaries for the leak checks.
             "storage": base.storage.model_copy(update={"db_path": "/data/amir.sqlite3"}),
             "logging": base.logging.model_copy(update={"heartbeat_path": "/data/heartbeat"}),
+            # The five manifests captured on 2026-12-11 (tests/fixtures/captured/2026-12-11).
+            "worldstate": base.worldstate.model_copy(
+                update={"export_manifests": list(EXPORT_MANIFESTS)}
+            ),
         }
     )
+
+
+EXPORT = Path(__file__).resolve().parents[1] / "fixtures" / "captured" / "2026-12-11" / "export"
+EXPORT_MANIFESTS = (
+    "ExportWarframes",
+    "ExportWeapons",
+    "ExportResources",
+    "ExportRegions",
+    "ExportRecipes",
+)
+
+
+def export_bodies(settings: Settings) -> dict[str, bytes]:
+    """The official export as it stood on 2026-12-11: its index and the five captured manifests."""
+    index = (EXPORT / "index_en.txt.lzma").read_bytes()
+    bodies = {settings.worldstate.export_index_url: index}
+    for entry in manifest_names(parse_export_index(index), EXPORT_MANIFESTS):
+        manifest = EXPORT / (entry.split("!")[0] + ".gz")
+        bodies[settings.worldstate.export_manifest_url + entry] = gzip.decompress(
+            manifest.read_bytes()
+        )
+    return bodies
 
 
 def switched_on(

@@ -177,7 +177,7 @@ async def test_a_database_of_the_last_release_gains_the_table_and_keeps_its_rows
 
     database = await Database.open(path)
     try:
-        assert await database.migrate() == 2
+        assert await database.migrate() == 3
         await add(AlertSetRepo(database))
         assert await AlertSetRepo(database).get(KEY) is not None
         async with database.conn.execute("SELECT value FROM kv") as cur:

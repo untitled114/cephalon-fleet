@@ -1,15 +1,22 @@
 # Cephalon Fleet
 
-Real-time data services from a personal sports-data platform, delivered through Discord. Four of
-them live here, Axiom by his machinery alone and Atlas by his monitoring, each with its own tests;
-one script defines "passing" for all four, and CI runs it on every push. The predictions Lumen
-follows come from [sport-suite](https://github.com/untitled114/sport-suite), a data platform for
-NBA and MLB player statistics.
+[![ci](https://github.com/untitled114/cephalon-fleet/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/untitled114/cephalon-fleet/actions/workflows/ci.yml)
+
+Four Python services that ingest live data, keep state, and deliver what matters through Discord:
+a stream processor for live NBA games, an ingestion service for a Warframe community, the
+scheduling and delivery machinery of an NBA analyst, and a monitor for hosts and services. Each
+has its own tests behind a 96% coverage gate; one script defines "passing" for all four, and CI
+runs it on every push. The predictions Lumen follows come from
+[sport-suite](https://github.com/untitled114/sport-suite), a data platform for NBA and MLB player
+statistics.
+
+**Built with:** Python 3.11 and 3.12, asyncio, WebSockets, SQLite, discord.py, pytest, uv and
+GitHub Actions.
 
 | Service | What it does |
 |---|---|
 | [Lumen](lumen-bot/) | A stream processor for live NBA games: one WebSocket per tracked game plus the scoreboard's, per-game state, live pace projections and game-state signals, event-driven alerts, and a JSON-lines event log for every night. |
-| [Amir](amir/) | Ingestion for a Warframe community: polls the official news feeds and the game's world state, deduplicates what it reads, and delivers new items through a durable outbox; he also keeps live cards of the game's world cycles, posts its weekly reward rotations and limited-time gift alerts, follows voice activity and greets arrivals with recorded clips. |
+| [Amir](amir/) | Ingestion for a Warframe community: polls the official patch notes, news and in-game news, Steam and the game's world state, deduplicates what it reads across sources, names new content from the game's public data export, and delivers new items through a durable outbox; he also keeps live cards of the game's world cycles, posts its weekly reward rotations and limited-time gift alerts, follows voice activity and greets arrivals with recorded clips. |
 | [Axiom](axiom/) | Machinery of the platform's analyst: posts claimed before they are sent, so one sender holds a post at a time, message de-duplication, a scheduler, the season and the day's games read from ESPN, the injury report read from the database, and the registry private rules plug into. |
 | [Atlas](#atlas) | The platform's monitor: systemd units, disk and memory, containers and the journal, URLs, certificates and deploys, each checked on its own interval; a problem counts once it is confirmed over time, a critical one is a Discord DM at once, and the rest wait for a morning digest. |
 
@@ -82,20 +89,24 @@ shadow mode, each message labelled `[shadow]`; `ATLAS_SHADOW=off` drops the labe
 - **Polling, deduplication and transactional writes.** Amir polls each news source on its own
   interval, and the game's world state on another. A poll's fetch and parse run with no transaction
   open; then everything it learned (new items, the source's state, the posts to send) commits in one
-  transaction, and items are deduplicated by their stable ids.
+  transaction, and items are deduplicated by their stable ids, and across sources by their titles.
+- **Reference data from the authoritative source.** When the community's item list lags a game
+  release, Amir names new items from the game's official data export, read only when its index
+  changes. While the community's feed answers, a gift alert waits for real names rather than show
+  one made from an internal code.
 - **Durable delivery.** Posts wait in a SQLite outbox. One counts as sent only after Discord
   confirms it, and one interrupted mid-send is resolved at startup by looking for it in the channel
   before anything is sent again.
 - **Observations confirmed over time.** Atlas's checks record readings; a finding opens only when
   enough failures fall within its window, and closes only after a whole window of good ones.
 - **Real captures as fixtures.** Every fixture comes from a real source (the platform's API,
-  database and streams on game nights, ESPN's public API, Warframe's official feeds, the community's,
-  a wiki page, and archived copies of the feeds). Some are cut to the rows a test needs, and the
-  public copies leave a few fields out; each folder or capture has a note saying where and when it
-  was recorded, and what was cut where something was. Amir's voice tests play NASA's
-  public-domain recording of Neil Armstrong's first words on the Moon. Atlas's are recordings of a
-  throwaway virtual machine set up for them and destroyed after (its units, containers, journal,
-  database and web pages), and of two public domains' certificates.
+  database and streams on game nights, ESPN's public API, Warframe's official feeds, website and
+  data export, the community's, a wiki page, and archived copies of the feeds). Some are cut to
+  the rows a test needs, and the public copies leave a few fields out; each folder or capture has
+  a note saying where and when it was recorded, and what was cut where something was. Amir's voice
+  tests play NASA's public-domain recording of Neil Armstrong's first words on the Moon. Atlas's
+  are recordings of a throwaway virtual machine set up for them and destroyed after (its units,
+  containers, journal, database and web pages), and of two public domains' certificates.
 - **One definition of passing.** `scripts/check.sh` builds each project's environment from pinned
   requirements on a uv-managed Python, runs its tests with a 96% coverage gate (a skipped test fails
   the run), then its linters. CI runs the same script on a clean checkout, with its actions pinned

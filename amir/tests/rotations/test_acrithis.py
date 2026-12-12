@@ -3,7 +3,6 @@ the real one of 2026-11-30; every other page and report is a copy of it with one
 (injected), names no feed has shown included."""
 
 import time
-
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
@@ -24,7 +23,7 @@ ITEMS = (
 )
 EDITED = datetime(2026, 11, 30, 1, 17, tzinfo=UTC)
 TOUCHED = "Mon, 30 Nov 2026 01:17:32 GMT"  # the server's Last-Modified with it
-SETTINGS = RotationsSettings()
+SETTINGS = RotationsSettings(descendia=[])
 SETTLE = timedelta(minutes=SETTINGS.acrithis_settle_minutes)
 
 

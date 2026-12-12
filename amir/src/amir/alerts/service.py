@@ -27,6 +27,12 @@ restarts. From then on everything is read from the database and the outbox:
   first post is queued, and those still pending are settled as failed; so are pending last calls
   with less than `last_call_until_hours` left. Both happen at startup and on every tick.
 - Switched off, a tick reads and writes nothing, and startup settles every pending post.
+- A set, or an alert a set gains, with a place or a reward that the community feed lists but
+  cannot name, and no list knows, is not stored and not posted: never a code or a gap where a name
+  goes (on Tau's release day, when no list knew its new rewards and places). A mission type no list
+  names never holds a set: the card leaves the mission out. Every poll checks it again, and it is
+  posted once named, under the rules above. One never named while it could still be posted is
+  logged once.
 - A set that gains an alert has its new list stored at once and its first post edited once that
   is out (`edit_due`). One that loses an alert, or all of them, is left as it is.
 - At its end a set's first post is edited to say so (`first_over`), then its last call if one went
@@ -60,6 +66,8 @@ from amir.alerts.cards import (
     ended_card,
     first_card,
     show,
+    unknown_missions,
+    unnamed,
 )
 from amir.alerts.sets import AlertSet, first_short_untagged, group, long_events, unknown_tags
 from amir.baro.names import ItemNameIndex
@@ -116,6 +124,8 @@ class AlertsService:
         writer: GatedWriter,
         settings: AlertsSettings,
         clock: Clock,
+        *,
+        notify: Callable[[str], Awaitable[bool]] | None = None,
     ) -> None:
         self._outbox = outbox
         self._sets = sets
@@ -132,6 +142,10 @@ class AlertsService:
         self._unknown_min_run = timedelta(hours=settings.unknown_min_run_hours)
         self._unreadable: set[str] = set()  # sets whose damaged text was logged
         self._noted: set[tuple[str, str]] = set()  # what of the feed's was logged: (kind, tag)
+        self._unnamed: set[str] = set()  # sets and growths waiting for names, logged once
+        self._community_read = True  # whether this tick's community feed could be read
+        self._notify = notify
+        self._missions_told: set[str] = set()  # mission types no list names, told once a run
         self._followup = FollowUp(
             outbox,
             writer,
@@ -161,17 +175,21 @@ class AlertsService:
     async def tick(
         self,
         alerts: Sequence[OfficialAlert] | None,
-        texts: Mapping[str, AlertText],
+        texts: Mapping[str, AlertText] | None,
         index: ItemNameIndex,
         *,
         whole: bool = True,
     ) -> None:
-        """Queue and edit whatever is due. `alerts` is None when the feed could not be read.
+        """Queue and edit whatever is due. `alerts` is None when the feed could not be read, and
+        `texts` when the community feed could not be read.
 
         `whole` is False when some entries could not be read: `alerts` then holds only the
         readable ones, and a set's absence from it is no evidence that it is gone."""
         if not self.enabled:
             return
+        # None: the community feed could not be read, and no part waits for names this tick.
+        self._community_read = texts is not None
+        texts = texts or {}
         now = self._clock.now()
         self._followup.new_tick()
         failures: list[Exception] = []
@@ -279,10 +297,23 @@ class AlertsService:
                 return
         left = found.expiry - now
         if left <= self._late_min:
+            if found.key in self._unnamed:
+                self._unnamed.discard(found.key)
+                log.warning("alert set never named while it could be posted key=%s", found.key)
             return
+        missing = unnamed(found.alerts, texts if self._community_read else None, index)
+        if missing:
+            self._wait_for_names(found.key, missing)
+            return
+        if found.key in self._unnamed:
+            self._unnamed.discard(found.key)
+            log.info("alert set named key=%s", found.key)
+        await self._tell_missions(found.alerts, texts if self._community_read else None)
         held = found.is_limited and await self._is_enough(found, now)
         async with self._sets.db.transaction():
-            shown = show(found, texts, index, nth=await self._free_number(found))
+            shown = show(
+                found, texts, index, nth=await self._free_number(found), strict=self._community_read
+            )
             await self._sets.add(
                 key=found.key,
                 tag=found.tag,
@@ -343,7 +374,13 @@ class AlertsService:
         known = self._known(stored, shown) if shown is not None else None
         if shown is None or known is None or all(a.id in known for a in found.alerts):
             return
-        grown = show(found, texts, index, nth=shown.nth)
+        new = [a for a in found.alerts if a.id not in known]
+        missing = unnamed(new, texts if self._community_read else None, index)
+        if missing:
+            self._wait_for_names(f"{stored.key}+", missing)
+            return
+        await self._tell_missions(new, texts if self._community_read else None)
+        grown = show(found, texts, index, nth=shown.nth, strict=self._community_read)
         # What was shown stands unless the community feed lists that alert: never a worse name.
         gifts = tuple(
             gift if alert.id in texts else known.get(alert.id, gift)
@@ -355,6 +392,28 @@ class AlertsService:
             alert_ids=[alert.id for alert in found.alerts],
         )
         log.info("alert set grew key=%s gifts=%d", stored.key, len(gifts))
+
+    async def _tell_missions(
+        self, alerts: Sequence[OfficialAlert], texts: Mapping[str, AlertText] | None
+    ) -> None:
+        """Say once a run, and DM the owner, for each mission type no list names: its alerts
+        are posted without it until its name is added from the patch notes."""
+        for code in unknown_missions(alerts, texts):
+            if code in self._missions_told:
+                continue
+            self._missions_told.add(code)
+            log.warning("alert mission type has no name code=%s: posted without it", code)
+            if self._notify is None:
+                continue
+            try:
+                await self._notify(persona.alert_unknown_mission(code))
+            except Exception:
+                log.exception("owner not told of mission type code=%s", code)
+
+    def _wait_for_names(self, key: str, missing: list[str]) -> None:
+        if key not in self._unnamed:
+            self._unnamed.add(key)
+            log.info("alert set waits for names key=%s unnamed=%s", key, ", ".join(missing[:6]))
 
     def _shown(self, stored: StoredAlertSet) -> ShownSet | None:
         """The stored text, or None (logged once a run) if no card can be made of it."""

@@ -511,7 +511,7 @@ async def test_health_report_summarises_every_part(app, captured):
 
     assert "Publishing: OFF (previews only)" in report
     assert "World state: official ok, WFCD ok, 0 errors in the last poll" in report
-    assert f"News sources: 1 of 2 failing (`{forum.id}`)" in report
+    assert f"News sources: 1 of 5 failing (`{forum.id}`)" in report
     assert "Outbox: 0 failed, 1 pending" in report
 
 

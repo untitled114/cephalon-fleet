@@ -28,6 +28,7 @@ from .harness import (
     MakeApp,
     Member,
     RecordingSender,
+    export_bodies,
     make_settings,
     record_writer,
     server_census,
@@ -85,7 +86,15 @@ async def make_app(
             ws.wfcd_url: captured(WFCD_CAPTURE),
             ws.items_url: captured(ITEMS_CAPTURE),
         }
-        bodies.update({s.url: captured(NEWS_CAPTURES[s.kind]) for s in settings.news.sources})
+        # The in-game news source reads the world state's own address: one capture serves both.
+        bodies.update(
+            {
+                s.url: captured(NEWS_CAPTURES[s.kind])
+                for s in settings.news.sources
+                if s.url not in bodies
+            }
+        )
+        bodies.update(export_bodies(settings))
         fetcher = CaptureFetcher(bodies)
         members: list[Member] = []
         elsewhere: dict[int, list[Member]] = {PREDECESSOR_ID: [], AFK_ID: []}

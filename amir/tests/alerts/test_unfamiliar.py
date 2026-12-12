@@ -296,7 +296,7 @@ def test_a_reward_in_another_shape_is_still_a_reward(index, shape, rewards):
     doc = document(DAGATH)
     doc["Alerts"][0]["MissionInfo"]["missionReward"] = shape
 
-    (((card, *_),), skipped, _) = cards_of(doc, DAGATH_NOW, index)
+    ((card, *_),), skipped, _ = cards_of(doc, DAGATH_NOW, index)
 
     assert skipped == ()
     for text in rewards:
@@ -323,7 +323,7 @@ def test_odd_credits_are_read_or_not_mentioned(index, credits, said):
     doc = document(DAGATH)
     doc["Alerts"][0]["MissionInfo"]["missionReward"]["credits"] = credits
 
-    (((card, *_),), skipped, _) = cards_of(doc, DAGATH_NOW, index)
+    ((card, *_),), skipped, _ = cards_of(doc, DAGATH_NOW, index)
 
     assert skipped == ()
     assert card.description.endswith(said or "**Dagath Blueprint**: Extermination, M Prime")
@@ -745,7 +745,7 @@ async def test_alerts_that_are_not_those_of_the_set_post(rig, index, change):
 async def test_a_held_set_that_turns_out_a_gift_posts(rig, index):
     """Injected: the second set of an unknown tag is held; then its alert is tagged as a gift."""
     r = rig(NYX_NOW, settings=AlertsSettings(enabled=True, unknown_weekly_sets=1))
-    (one, other) = daily(UNSEEN, 0, 2)
+    one, other = daily(UNSEEN, 0, 2)
     await r.poll([one, other], index)
     assert len(r.channel.messages) == 1 and len(await held_keys(r)) == 1
     (key,) = await held_keys(r)
@@ -1291,7 +1291,7 @@ def test_an_unseen_reward_is_said_in_words(index, path, said, count):
     reward = {"countedItems": [{"ItemType": path, "ItemCount": count}], "credits": 10000}
     doc["Alerts"][0]["MissionInfo"]["missionReward"] = reward
 
-    (((card, *_),), _, _) = cards_of(doc, DAGATH_NOW, index)
+    ((card, *_),), _, _ = cards_of(doc, DAGATH_NOW, index)
 
     many = f"{count}x " if count > 1 and "cannot" not in said and said else ""
     assert f"**{many}{said}**: Extermination, M Prime\n" in card.description
@@ -1301,7 +1301,7 @@ def test_nothing_at_all_still_says_something_true(index):
     """Dagath's alert with no mission, place, reward or credits (injected fault)."""
     doc = with_fault(document(DAGATH), ("Alerts", 0, "MissionInfo"), {})
 
-    (((card, *later),), skipped, _) = cards_of(doc, DAGATH_NOW, index)
+    ((card, *later),), skipped, _ = cards_of(doc, DAGATH_NOW, index)
 
     assert skipped == ()
     for one in (card, *later):
@@ -1363,7 +1363,7 @@ def crowd(number, name="x" * 300, rewards=1):
 )
 def test_a_long_list_is_cut_with_how_many_more(index, number, name):
     """More and longer names than any real set had (injected)."""
-    (made, skipped, _) = cards_of(crowd(number, name), DAGATH_NOW, index)
+    made, skipped, _ = cards_of(crowd(number, name), DAGATH_NOW, index)
 
     assert skipped == () and len(made) == 1
     for card in made[0]:
@@ -1379,7 +1379,7 @@ def test_a_long_list_is_cut_with_how_many_more(index, number, name):
 
 
 def test_a_list_that_fits_is_shown_whole(index):
-    (made, _, _) = cards_of(crowd(25, "Forma"), DAGATH_NOW, index)
+    made, _, _ = cards_of(crowd(25, "Forma"), DAGATH_NOW, index)
 
     assert made[0][0].description.count("**: Extermination, M Prime") == 25
     assert "more" not in made[0][0].description
@@ -1388,7 +1388,7 @@ def test_a_list_that_fits_is_shown_whole(index):
 def test_a_list_is_cut_no_sooner_than_it_must_be(index):
     """The longest card that fits is shown whole; one more gift and it is cut (injected)."""
     for number in range(2, 200):
-        (made, _, _) = cards_of(crowd(number, "x" * 60), DAGATH_NOW, index)
+        made, _, _ = cards_of(crowd(number, "x" * 60), DAGATH_NOW, index)
         description = made[0][0].description
         if "\nand " in description:
             break
@@ -1430,7 +1430,7 @@ def test_the_lines_kept_leave_room_to_say_how_many_more(number):
 
 def test_an_alert_with_many_rewards_names_some_and_counts_the_rest(index):
     """No real alert had more than two (injected)."""
-    (made, _, _) = cards_of(crowd(1, "*" * 300, rewards=300), DAGATH_NOW, index)
+    made, _, _ = cards_of(crowd(1, "*" * 300, rewards=300), DAGATH_NOW, index)
 
     for card in made[0]:
         assert Card.from_dict(card.to_dict()) == card and message_chars([card]) <= MESSAGE_TOTAL
@@ -1448,7 +1448,7 @@ def test_a_part_that_raises_costs_only_that_part(index, texts, monkeypatch, capl
     def broken(*args):
         raise RuntimeError("bug")
 
-    (found, _) = group(alerts_in(TODAY), NOON, **RULES)
+    found, _ = group(alerts_in(TODAY), NOON, **RULES)
     plain = first_card(show(found, texts, index, nth=0)).description
     monkeypatch.setattr(cards_module, part, broken)
 
@@ -1584,15 +1584,35 @@ async def test_a_day_of_unseen_content_is_seen_through_to_its_end(rig, index):
 
 
 @pytest.mark.parametrize("who", ["community", "items"])
-async def test_a_broken_names_feed_never_stops_a_post(rig, index, who):
-    """Either name source at its worst on the day (injected): nothing but names is lost."""
+async def test_a_day_of_unseen_content_waits_while_the_community_feed_cannot_name_it(
+    rig, index, who, caplog
+):
+    """Either name source at its worst on the day (injected), with the community feed up: no card
+    with a name made from a code ("Lashali Bloom"), as on Tau's release day (2026-12-09). The sets
+    wait for their names, and say so once; a mission type is never waited
+    for (the card leaves it out)."""
     alerts = parse_alerts(body(tau_day())).alerts
     nonsense = AlertText("SolNode999", "M T_ R A C K E T", {item: "" for item in TAU_ITEMS})
     texts = {a.id: nonsense for a in alerts} if who == "community" else {}
     names = {item: "\ud800" for item in TAU_ITEMS} if who == "items" else {}
     r = rig(NOON)
-    await r.poll(alerts, ItemNameIndex(names), texts)
+    with caplog.at_level(logging.INFO, logger="amir.alerts.service"):
+        await r.poll(alerts, ItemNameIndex(names), texts)
+        await r.poll(alerts, ItemNameIndex(names), texts)
 
+    assert r.channel.messages == [] and await r.sets.open() == []
+    waiting = [m for m in caplog.messages if "waits for names" in m]
+    assert len(waiting) == 2  # each set once
+    assert "/Lotus/Types/Items/Tau/LashaliBloom" in waiting[0]
+    assert not any(mission in m for m in waiting for mission in TAU_MISSIONS)
+
+
+async def test_with_the_community_feed_down_unseen_content_is_named_as_before(rig, index):
+    """The community feed could not be read at all: nothing can tell new content from old, and
+    the cards name what they can, as before."""
+    alerts = parse_alerts(body(tau_day())).alerts
+    r = rig(NOON)
+    await r.poll(alerts, ItemNameIndex({}), None)
     for _, (card,) in r.channel.messages:
         assert_sensible(card)
     assert "**Lashali Bloom**: Racket\n" in r.channel.messages[0][1][0].description

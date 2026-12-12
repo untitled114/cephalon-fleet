@@ -75,7 +75,7 @@ async def test_the_table_comes_with_the_second_schema(tmp_path, monkeypatch):
 
     database = await Database.open(path)
     try:
-        assert await database.migrate() == 2
+        assert await database.migrate() == 3
         repo = RotationPostRepo(database)
         await repo.add(week=WEEK, expiry=END, complete=False)
         assert (await repo.get(WEEK)).expiry == END

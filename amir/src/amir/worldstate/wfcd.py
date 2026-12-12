@@ -179,3 +179,20 @@ def next_reward(steel: SteelPath) -> tuple[str, int | None] | None:
     if steel.name not in names:
         return None
     return steel.rotation[(names.index(steel.name) + 1) % len(names)]
+
+
+@dataclass(frozen=True)
+class ArchonPlaces:
+    """The community feed's names of the Archon Hunt's places, planet included ("Elara (Jupiter)"),
+    in the order of its missions."""
+
+    activation: datetime
+    places: tuple[str, ...]
+
+
+def parse_archon_places(data: bytes) -> ArchonPlaces | None:
+    hunt = _doc(data).get("archonHunt")
+    if not isinstance(hunt, dict):
+        return None
+    places = tuple(text_of(dict_of(m).get("node")).strip() for m in list_of(hunt.get("missions")))
+    return ArchonPlaces(_iso(hunt.get("activation")), places)

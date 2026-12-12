@@ -1,6 +1,6 @@
 # Amir Beckett: architecture and the reasoning behind it
 
-- **Written:** 2026-10-27, for version 0.1.0; brought up to date for 0.2.0 on 2026-11-30.
+- **Written:** 2026-10-27, for version 0.1.0; brought up to date for 0.3.0 on 2026-12-11.
 - **Companions:** [`architecture.md`](architecture.md) maps the modules and the data flow. This
   document explains **why** the system is built the way it
   is: the decision, the reason, what else was considered, and what it costs.
@@ -22,7 +22,7 @@ lives in a core with no Discord imports. Thin adapters connect that core to Disc
 SQLite and FFmpeg.
 
 ```
- Forum RSS, Steam API ───▶ NewsPipeline ─────┐
+ Official news ──────────▶ NewsPipeline ─────┐
  World state (official ┬─▶ BaroService ──────┤
    and WFCD's)         ├─▶ AlertsService ────┼─▶ outbox (SQLite) ─▶ OutboxWorker ─┐
    and a wiki page     ├─▶ RotationsService ─┘                                    │
@@ -106,7 +106,9 @@ worked, the one that served these better won.
   created inside the gate, and with publishing off the gate doesn't even hold a reference to it.
 - **Why.** Principle 1. An `if publishing:` check scattered through the
   code fails the first time someone forgets one. Here no code path can reach a channel while the
-  switch is off, because the object that posts doesn't exist. The deploy script adds a second
+  switch is off, because the object that posts doesn't exist. The owner's operator DMs (a failing
+  news source, a mission type no list names) are not channel posts and go out whatever the switch
+  says, to `owner_user_id` alone. The deploy script adds a second
   lock: it refuses a config with publishing on unless `--allow-publishing` is given.
 - **What happens instead of posting.**
   - The would-be post is stored in the `previews` table. `scripts/render_previews.py --from-db`
@@ -120,7 +122,8 @@ worked, the one that served these better won.
 ### 3.5 A durable outbox for news and Baro
 
 - **Decision.** Pollers don't post. They write rows into a SQLite `outbox`, each with a unique
-  dedup key: the forum `guid`, the Steam `gid`, a canonical URL, or `baro:<activation>:<milestone>`.
+  dedup key: a news item's id (the forum `guid`, the Steam `gid`, the in-game news entry's id, a
+  page's slug) or canonical URL, or `baro:<activation>:<milestone>`.
   `OutboxWorker` delivers rows in order and retries with backoff. A row counts as `sent` only
   after Discord confirms the message.
 - **Why.**
@@ -143,7 +146,7 @@ worked, the one that served these better won.
 
 - **Decision.** One SQLite file (WAL mode) on a named Docker volume. The tables are `outbox`,
   `news_items`, `source_state`, `baro_visits`, `cycle_cards`, `alert_sets`, `rotation_posts`,
-  `item_names`, `previews` and `kv`. Migrations are versioned and every query is parameterised.
+  `item_names`, `export_names`, `previews` and `kv`. Migrations are versioned and every query is parameterised.
 - **Why.**
   - The data is tiny: a few hundred rows.
   - There's one writer, Amir.
@@ -178,22 +181,25 @@ worked, the one that served these better won.
 
 | Need | Source | Why this one |
 |---|---|---|
-| Patch notes and hotfixes | Official forum "PC Update Notes" RSS | The official channel for every update. The RSS isn't behind the forum's Cloudflare challenge, and it has a stable `guid`. |
-| Major announcements | Steam Web API, `feeds=steam_community_announcements` | Structured JSON with a stable `gid`, posted by DE staff. Without the `feeds=` filter it also returns third-party press. The Steam store RSS was rejected: it missed an official post. warframe.com has no RSS, and scraping it would duplicate this API. |
+| Patch notes and hotfixes | Warframe's official patch-notes page; the forum's "PC Update Notes" RSS when it answers | The page lists every update and hotfix as it goes live, and each update's own page has its introduction. The forum's RSS, the first source, has answered with a Cloudflare challenge since 2026-12-03. |
+| News and events | Warframe's news page; the in-game news (the official world state's `Events`) | The news page is what Warframe's own Discord posts, but its dates are when an article was written, so they are not used. The in-game news has the time each entry went live and links to the page that holds its text; an entry is posted only with that text. |
+| Major announcements | Steam Web API, `feeds=steam_community_announcements` | Structured JSON with a stable `gid`, posted by DE staff. Without the `feeds=` filter it also returns third-party press. The Steam store RSS was rejected: it missed an official post. A story Steam and the news page both carry is posted once, by its title. |
 | Baro timing and stock | Official world state | Official first. In the 2026-10-26 capture it already listed his next visit about 90 hours ahead, so the 72-hour card can be on time. |
-| Item names for Baro's stock | WFCD item database, cached in SQLite and refreshed daily | The official manifest gives only internal paths. After a failed fetch, the cache is retried an hour later. |
+| Item names | WFCD item database, cached in SQLite and refreshed daily; Warframe's official export for what it lacks | WFCD's list is one file with every name. The official export names new content first (for Tau, about a day after the release, while WFCD's list still had none) and is read only when its index changes. After a failed fetch, the cache is retried an hour later. |
 | Open-world cycles | WFCD (`api.warframestat.us`) | The official file has no Orb Vallis cycle, and WFCD computes every world. |
-| Gift alerts | Official world state; WFCD for names | The official file has each alert's times, tag and reward path. A name WFCD lacks is made from the path's words, so an outage never stops a post. |
+| Gift alerts | Official world state; WFCD and the official export for names | The official file has each alert's times, tag and reward path. While WFCD is up, a set waits for real names rather than show one made from a code; a mission type new to every list is named from the patch notes in the settings, and left out of the card until then. Only in a WFCD outage are names made from the path's words, so an outage never stops a post. |
 | The Circuit's week | Official world state | It lists the week's Warframes and weapons with its exact start and end. |
 | Teshin's reward | WFCD | The official file doesn't have it. |
 | Acrithis's weekly offers | One page of the Warframe wiki | No feed has them. Players keep the page, so the post says so and shows a list only if it looks right. |
 
-- **The announcement filter** is an editable keyword list matched against titles: Baro posts,
-  soundtracks, TennoGen, bundles, merch and plush. Every skipped item is logged with the keyword
+- **The announcement filter** is an editable keyword list matched against titles (in the example:
+  Baro posts, soundtracks, TennoGen, Battlekit, bundles, merch, plush, Alienware, giveaways,
+  tickets, sales and votes). Every skipped item is logged with the keyword
   that excluded it, so each decision can be explained. Fuzzy matching was rejected for the same
   reason.
 - **Being gentle with the sources.**
-  - Polling intervals: forum every 5 minutes, Steam every 15, world state every 5, plus a
+  - Polling intervals: the patch notes, the news page and the forum every 5 minutes, the in-game
+    news every 2, Steam every 15, world state every 5, the official export's index hourly, plus a
     refresh 5 seconds after each predicted cycle flip.
   - Conditional requests (ETag and Last-Modified) wherever a source supports them.
   - A descriptive User-Agent, a 5 MB response cap, and hard deadlines on every fetch.
@@ -416,9 +422,11 @@ worked, the one that served these better won.
 ### 3.16 Testing: real data only
 
 - **Decision.** Feed, API and world-state tests run against responses captured from the real
-  sources on 2026-10-24 (Baro present), 2026-10-26 (Baro away), 2026-10-27 and 2026-11-30 (alerts,
-  rotations, Duviri, Steam's full announcements). Malformed and edge-case inputs are derived from
-  those captures at test time, injected faults and unknown names included. Audio tests use a real recording (NASA's
+  sources on 2026-10-24 (Baro present), 2026-10-26 (Baro away), 2026-10-27, 2026-11-30 (alerts,
+  rotations, Duviri, Steam's full announcements), 2026-12-09 (Tau's release day: the patch notes,
+  the news page, the in-game news, the Archon Hunt) and 2026-12-11 (the official export, the
+  Caliban gift set). Malformed and edge-case inputs are derived from those captures at test time,
+  injected faults and unknown names included. Audio tests use a real recording (NASA's
   public-domain Apollo 11 clip) and copies of it. Discord objects are faked; data never is.
 - **Why.** Tests exercise what the real sources send. Real captures also caught things invented data
   would have hidden:
@@ -449,5 +457,5 @@ worked, the one that served these better won.
   small mapping.
 - **Text-to-speech:** a TTS source would render to a file and go through the same `Player` port
   and greeting queue. See [`tts-evaluation.md`](tts-evaluation.md).
-- **Fleet integration** (Atlas health monitoring): `/amir health` and the heartbeat already
-  expose the state a monitor would read.
+- **Fleet integration** (health checks by Atlas, the fleet's monitor): `/amir health` and the
+  heartbeat already expose the state a monitor would read.

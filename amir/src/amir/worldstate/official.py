@@ -247,3 +247,38 @@ def parse_circuit(data: bytes, now: datetime) -> CircuitWeek | None:
         return None
     started = [w for w in weeks if w.activation <= now]
     return max(started, key=lambda w: w.activation) if started else weeks[0]
+
+
+@dataclass(frozen=True)
+class ArchonWeek:
+    """The week's Archon Hunt (LiteSorties): its boss code, and its missions as (type, node)."""
+
+    activation: datetime
+    expiry: datetime
+    boss: str
+    missions: tuple[tuple[str, str], ...]
+
+
+def parse_archon(data: bytes) -> ArchonWeek | None:
+    """The newest Archon Hunt the feed lists, None without one; an entry that cannot be read
+    raises."""
+    doc = load_json(data)
+    entries = list_of(doc.get("LiteSorties")) if isinstance(doc, dict) else []
+    if not entries:
+        return None
+    try:
+        weeks = [
+            ArchonWeek(
+                _date(entry["Activation"]),
+                _date(entry["Expiry"]),
+                text_of(entry.get("Boss")).strip(),
+                tuple(
+                    (text_of(m.get("missionType")).strip(), text_of(m.get("node")).strip())
+                    for m in map(dict_of, list_of(entry.get("Missions")))
+                ),
+            )
+            for entry in map(dict_of, entries)
+        ]
+    except (KeyError, TypeError) as exc:
+        raise WorldStateParseError("malformed LiteSorties entry") from exc
+    return max(weeks, key=lambda w: w.activation)

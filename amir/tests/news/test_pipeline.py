@@ -15,7 +15,10 @@ import amir.news.pipeline as pipeline_module
 from amir.config.settings import NewsSettings, NewsSourceSettings
 from amir.net.http import FetchError, FetchResult
 from amir.news.cards import news_card
+from amir.news.filtering import exclusion_reason
 from amir.news.forum_rss import parse_forum_rss
+from amir.news.news_page import article_excerpt, parse_news_page
+from amir.news.patch_notes import page_excerpt, parse_patch_notes
 from amir.news.pipeline import STALE_AFTER, NewsPipeline, PollReport
 from amir.publishing.gate import ChannelKey
 from amir.storage.db import Database
@@ -30,6 +33,16 @@ EXAMPLE_CONFIG = Path(__file__).resolve().parents[2] / "config" / "amir.example.
 NEWS = NewsSettings.model_validate(tomllib.loads(EXAMPLE_CONFIG.read_text("utf-8"))["news"])
 FORUM = next(s for s in NEWS.sources if s.id == "forum-pc-updates")
 STEAM = next(s for s in NEWS.sources if s.id == "steam-announcements")
+PATCH_NOTES = next(s for s in NEWS.sources if s.id == "patch-notes-pc")
+NEWS_PAGE = next(s for s in NEWS.sources if s.id == "news-en")
+INGAME = next(s for s in NEWS.sources if s.id == "ingame-news")
+PATCH_NOTES_PAGE = (
+    Path(__file__).resolve().parents[1]
+    / "fixtures"
+    / "captured"
+    / "2026-12-09"
+    / "patch_notes_pc.html"
+)
 
 NEWEST_GUID = "1529796"  # Hotfix 44.1.3, 2026-10-22, the newest topic in the forum capture
 # Update 44, 2026-09-23. The window is activity-ordered, so it sits above newer hotfixes.
@@ -692,3 +705,311 @@ async def test_unexpected_error_recorded_best_effort(
     else:
         assert stored == "unexpected error: RuntimeError"
         assert [str(exc) for exc in failures] == ["boom"]
+
+
+def patch_notes_without_newest(page: bytes, count: int = 1) -> bytes:
+    """A copy of the real list as it stood before its newest `count` updates: their records
+    removed."""
+    head, *records = page.split(b'<div class="record">')
+    assert len(records) > count
+    return b'<div class="record">'.join([head, *records[count:]])
+
+
+async def test_new_patch_notes_update_is_posted_once(db, clock) -> None:
+    page = PATCH_NOTES_PAGE.read_bytes()
+    detail = PATCH_NOTES_PAGE.with_name("patch_notes_pc_45-0-0.html").read_bytes()
+    tau_url = "https://www.warframe.com/en/patch-notes/pc/45-0-0"
+    fetcher = FakeFetcher(
+        {PATCH_NOTES.url: ok(patch_notes_without_newest(page)), tau_url: ok(detail)}
+    )
+    pipeline = make_pipeline(db, clock, fetcher, news_with(PATCH_NOTES))
+
+    first = await pipeline.poll_source(PATCH_NOTES)
+    assert first.new == 0 and first.baseline > 0
+    assert [url for url, _, _ in fetcher.calls] == [PATCH_NOTES.url]  # a baseline reads no pages
+
+    fetcher.responses[PATCH_NOTES.url] = ok(page)
+    second = await pipeline.poll_source(PATCH_NOTES)
+    assert (second.new, second.baseline, second.filtered) == (1, 0, 0)
+    key = f"news:{PATCH_NOTES.id}:pc/45-0-0"
+    assert await outbox_keys(db) == [key]
+    row = await OutboxRepo(db, clock).get_by_key(key)
+    (card,) = row.payload["cards"]
+    intro = page_excerpt(detail, "Update 45: Tau")
+    assert card["description"] == "Released Dec 9, 2026.\n\n" + intro
+    assert card["title"] == "Update 45: Tau"
+
+    third = await pipeline.poll_source(PATCH_NOTES)
+    assert third.new == 0
+    assert await outbox_keys(db) == [key]
+    assert [url for url, _, _ in fetcher.calls].count(tau_url) == 1  # each page read once
+
+
+async def test_unreadable_patch_notes_page_still_posts_the_update(db, clock) -> None:
+    """An injected fault: the update's own page answers 403, as the forum feed did."""
+    page = PATCH_NOTES_PAGE.read_bytes()
+    tau_url = "https://www.warframe.com/en/patch-notes/pc/45-0-0"
+    fetcher = FakeFetcher(
+        {PATCH_NOTES.url: ok(patch_notes_without_newest(page)), tau_url: FetchError("http", 403)}
+    )
+    pipeline = make_pipeline(db, clock, fetcher, news_with(PATCH_NOTES))
+    await pipeline.poll_source(PATCH_NOTES)
+    fetcher.responses[PATCH_NOTES.url] = ok(page)
+    assert (await pipeline.poll_source(PATCH_NOTES)).new == 1
+    row = await OutboxRepo(db, clock).get_by_key(f"news:{PATCH_NOTES.id}:pc/45-0-0")
+    assert row.payload["cards"][0]["description"] == "Released Dec 9, 2026."
+
+
+async def test_pages_read_per_poll_are_capped(db, clock) -> None:
+    page = PATCH_NOTES_PAGE.read_bytes()
+    detail = PATCH_NOTES_PAGE.with_name("patch_notes_pc_45-0-0.html").read_bytes()
+    capped = PATCH_NOTES.model_copy(update={"pages_per_poll": 1})
+    fetcher = FakeFetcher({capped.url: ok(patch_notes_without_newest(page, 2))})
+    fetcher.responses.update({i.url: ok(detail) for i in parse_patch_notes(page, capped.id).items})
+    pipeline = make_pipeline(db, clock, fetcher, news_with(capped))
+    await pipeline.poll_source(capped)
+    fetcher.responses[capped.url] = ok(page)
+    # The two newest updates come back with their listed hotfixes: several new items, one page.
+    assert (await pipeline.poll_source(capped)).new > 1
+    assert len([url for url, _, _ in fetcher.calls if url != capped.url]) == 1
+
+
+DAY_OF_TAU = PATCH_NOTES_PAGE.parent
+NEWS_LIST = (DAY_OF_TAU / "news_en.html").read_bytes()
+KULLERVO_URL = "https://www.warframe.com/en/news/kullervo-prime-access"
+# The Tennobaum card links to its landing page, not to a /news/ article.
+TENNOBAUM_URL = next(
+    i.url for i in parse_news_page(NEWS_LIST, "news-en").items if i.title == "Tennobaum 2026"
+)
+# Steam's announcements the evening before Tau.
+STEAM_DEC_8 = (DAY_OF_TAU / "steam_announcements_2026-12-08.json").read_bytes()
+STEAM_DEC_8_POLL = datetime(2026, 12, 2, tzinfo=UTC)  # "Tennobaum 2026" (12-01) is a day old
+
+
+def news_without(page: bytes, title: str) -> bytes:
+    """A copy of the real news list without the card titled `title`."""
+    marker = b'<div class="Card NewsCard"'
+    head, *cards = page.split(marker)
+    kept = [c for c in cards if f">{title}</a>".encode() not in c]
+    assert len(kept) == len(cards) - 1
+    return marker.join([head, *kept])
+
+
+async def test_news_page_item_posted_with_its_article(db, clock) -> None:
+    article = (DAY_OF_TAU / "news_kullervo-prime-access.html").read_bytes()
+    fetcher = FakeFetcher(
+        {
+            NEWS_PAGE.url: ok(news_without(NEWS_LIST, "Kullervo Prime Access")),
+            KULLERVO_URL: ok(article),
+        }
+    )
+    pipeline = make_pipeline(db, clock, fetcher, news_with(NEWS_PAGE))
+    assert (await pipeline.poll_source(NEWS_PAGE)).new == 0
+    fetcher.responses[NEWS_PAGE.url] = ok(NEWS_LIST)
+    assert (await pipeline.poll_source(NEWS_PAGE)).new == 1
+    row = await OutboxRepo(db, clock).get_by_key(f"news:{NEWS_PAGE.id}:kullervo-prime-access")
+    (card,) = row.payload["cards"]
+    assert card["title"] == "Kullervo Prime Access"
+    assert card["description"] == (
+        "The rebellious renegade reborn, available now.\n\n"
+        + article_excerpt(article, "Kullervo Prime Access")
+    )
+
+
+async def test_news_page_bundles_are_filtered_like_steam(db, clock) -> None:
+    fetcher = FakeFetcher({NEWS_PAGE.url: ok(news_without(NEWS_LIST, "Tau Bundles Available Now"))})
+    pipeline = make_pipeline(db, clock, fetcher, news_with(NEWS_PAGE))
+    await pipeline.poll_source(NEWS_PAGE)
+    fetcher.responses[NEWS_PAGE.url] = ok(NEWS_LIST)
+    report = await pipeline.poll_source(NEWS_PAGE)
+    assert (report.new, report.filtered) == (0, 1)
+    assert await outbox_keys(db) == []
+
+
+async def _tennobaum_posted_from_steam(db, clock, fetcher) -> NewsPipeline:
+    def drop_tennobaum(items: list[dict[str, Any]]) -> None:
+        items[:] = [i for i in items if i["title"] != "Tennobaum 2026"]
+
+    fetcher.responses[STEAM.url] = ok(steam_derived(STEAM_DEC_8, drop_tennobaum))
+    fetcher.responses[NEWS_PAGE.url] = ok(news_without(NEWS_LIST, "Tennobaum 2026"))
+    pipeline = make_pipeline(db, clock, fetcher, news_with(STEAM, NEWS_PAGE))
+    await pipeline.poll_source(STEAM)
+    await pipeline.poll_source(NEWS_PAGE)
+    fetcher.responses[STEAM.url] = ok(STEAM_DEC_8)
+    assert (await pipeline.poll_source(STEAM)).new == 1
+    return pipeline
+
+
+async def test_story_already_posted_from_steam_is_not_repeated(db, make_clock) -> None:
+    clock = make_clock(STEAM_DEC_8_POLL)
+    fetcher = FakeFetcher({})
+    pipeline = await _tennobaum_posted_from_steam(db, clock, fetcher)
+    fetcher.responses[NEWS_PAGE.url] = ok(NEWS_LIST)
+    fetcher.responses[TENNOBAUM_URL] = FetchError("http", 404)  # its page: not needed
+    report = await pipeline.poll_source(NEWS_PAGE)
+    assert (report.new, report.filtered) == (0, 1)
+    assert await outbox_keys(db) == [f"news:{STEAM.id}:{_steam_gid('Tennobaum 2026')}"]
+    assert TENNOBAUM_URL not in [url for url, _, _ in fetcher.calls]  # a repeat reads no page
+
+
+async def test_a_story_posted_long_ago_elsewhere_may_post_again(db, make_clock) -> None:
+    clock = make_clock(STEAM_DEC_8_POLL)
+    fetcher = FakeFetcher({})
+    pipeline = await _tennobaum_posted_from_steam(db, clock, fetcher)
+    clock.advance(STALE_AFTER.total_seconds() + 1)
+    fetcher.responses[NEWS_PAGE.url] = ok(NEWS_LIST)
+    fetcher.responses[TENNOBAUM_URL] = FetchError("http", 404)  # its page: not needed
+    assert (await pipeline.poll_source(NEWS_PAGE)).new == 1
+
+
+def _steam_gid(title: str) -> str:
+    items = json.loads(STEAM_DEC_8)["appnews"]["newsitems"]
+    return next(str(i["gid"]) for i in items if i["title"] == title)
+
+
+WORLD_STATE = (DAY_OF_TAU / "official_worldstate_1310.json").read_bytes()
+TAU_AFTERNOON = datetime(2026, 12, 9, 18, 12, tzinfo=UTC)
+
+
+def world_state_without(state: bytes, *titles: str) -> bytes:
+    """A copy of the real world state without the news entries titled `titles`."""
+    data = json.loads(state)
+    before = len(data["Events"])
+    data["Events"] = [
+        e
+        for e in data["Events"]
+        if not any(m.get("Message", "").strip() in titles for m in e.get("Messages", []))
+    ]
+    assert before - len(data["Events"]) == len(titles)
+    return json.dumps(data).encode()
+
+
+async def test_ingame_news_entry_with_no_readable_page_is_never_a_bare_card(db, make_clock) -> None:
+    clock = make_clock(TAU_AFTERNOON)
+    fetcher = FakeFetcher({INGAME.url: ok(world_state_without(WORLD_STATE, "Known Issues List"))})
+    pipeline = make_pipeline(db, clock, fetcher, news_with(INGAME))
+    await pipeline.poll_source(INGAME)
+    fetcher.responses[INGAME.url] = ok(WORLD_STATE)
+    report = await pipeline.poll_source(INGAME)  # the forum thread: a title and a link only
+    assert (report.new, report.filtered) == (0, 1)
+    assert await outbox_keys(db) == []
+    assert [url for url, _, _ in fetcher.calls] == [INGAME.url] * 2  # the forum is never asked
+
+
+async def test_ingame_news_patch_notes_entry_carries_the_updates_introduction(
+    db, make_clock
+) -> None:
+    clock = make_clock(TAU_AFTERNOON)
+    detail = PATCH_NOTES_PAGE.with_name("patch_notes_pc_45-0-0.html").read_bytes()
+    url = "https://www.warframe.com/en/patch-notes/pc/45-0-0"
+    # The entry went up five minutes before the release: its page is not there at first.
+    fetcher = FakeFetcher(
+        {
+            INGAME.url: ok(world_state_without(WORLD_STATE, "Tau Patch Notes")),
+            url: FetchError("http", 404),
+        }
+    )
+    pipeline = make_pipeline(db, clock, fetcher, news_with(INGAME))
+    await pipeline.poll_source(INGAME)
+    fetcher.responses[INGAME.url] = ok(WORLD_STATE)
+    early = await pipeline.poll_source(INGAME)
+    assert (early.new, early.filtered) == (0, 0)  # not recorded: tried again
+    fetcher.responses[url] = ok(detail)
+    assert (await pipeline.poll_source(INGAME)).new == 1
+    (key,) = await outbox_keys(db)
+    (card,) = (await OutboxRepo(db, clock).get_by_key(key)).payload["cards"]
+    assert card["description"] == page_excerpt(detail, "Tau Patch Notes")
+
+
+async def test_ingame_news_does_not_repeat_the_patch_notes_or_the_news_page(db, make_clock) -> None:
+    clock = make_clock(TAU_AFTERNOON)
+    page = PATCH_NOTES_PAGE.read_bytes()
+    detail = PATCH_NOTES_PAGE.with_name("patch_notes_pc_45-0-0.html").read_bytes()
+    article = (DAY_OF_TAU / "news_kullervo-prime-access.html").read_bytes()
+    held = ("Tau Patch Notes", "Kullervo Prime Access Available Now")
+    fetcher = FakeFetcher(
+        {
+            PATCH_NOTES.url: ok(patch_notes_without_newest(page)),
+            NEWS_PAGE.url: ok(news_without(NEWS_LIST, "Kullervo Prime Access")),
+            INGAME.url: ok(world_state_without(WORLD_STATE, *held)),
+            "https://www.warframe.com/en/patch-notes/pc/45-0-0": ok(detail),
+            KULLERVO_URL: ok(article),
+        }
+    )
+    pipeline = make_pipeline(db, clock, fetcher, news_with(PATCH_NOTES, NEWS_PAGE, INGAME))
+    for src in (PATCH_NOTES, NEWS_PAGE, INGAME):
+        await pipeline.poll_source(src)
+    fetcher.responses[PATCH_NOTES.url] = ok(page)
+    fetcher.responses[NEWS_PAGE.url] = ok(NEWS_LIST)
+    assert (await pipeline.poll_source(PATCH_NOTES)).new == 1
+    assert (await pipeline.poll_source(NEWS_PAGE)).new == 1
+    fetcher.responses[INGAME.url] = ok(WORLD_STATE)
+    report = await pipeline.poll_source(INGAME)
+    # Tau's notes: the same page already posted. Kullervo: the same story under a longer title.
+    assert (report.new, report.filtered) == (0, 1)
+    assert len(await outbox_keys(db)) == 2
+
+
+async def test_ingame_news_article_card_carries_the_articles_opening(db, make_clock) -> None:
+    clock = make_clock(TAU_AFTERNOON)
+    title = "Reinforce your Arsenal with Tau Bundles"
+    article = (DAY_OF_TAU / "news_kullervo-prime-access.html").read_bytes()
+    state = json.loads(WORLD_STATE)
+    url = next(
+        e["Prop"] for e in state["Events"] if any(m.get("Message") == title for m in e["Messages"])
+    )
+    fetcher = FakeFetcher(
+        {INGAME.url: ok(world_state_without(WORLD_STATE, title)), url: ok(article)}
+    )
+    unfiltered = news_with(INGAME, exclude_title_keywords=[])
+    pipeline = make_pipeline(db, clock, fetcher, unfiltered)
+    await pipeline.poll_source(INGAME)
+    fetcher.responses[INGAME.url] = ok(WORLD_STATE)
+    assert (await pipeline.poll_source(INGAME)).new == 1
+    (key,) = await outbox_keys(db)
+    (card,) = (await OutboxRepo(db, clock).get_by_key(key)).payload["cards"]
+    assert card["description"] == article_excerpt(article, title)
+
+
+async def test_giveaways_are_filtered(db, clock) -> None:
+    """A giveaway is not wanted. "Warframe x HyperX Headset Giveaway 2026" is a real
+    announcement's title, put here in the place of a real list entry ("Tennobaum 2026")."""
+    title = "Warframe x HyperX Headset Giveaway 2026"
+    fetcher = FakeFetcher({NEWS_PAGE.url: ok(news_without(NEWS_LIST, "Tennobaum 2026"))})
+    pipeline = make_pipeline(db, clock, fetcher, news_with(NEWS_PAGE))
+    await pipeline.poll_source(NEWS_PAGE)
+    fetcher.responses[NEWS_PAGE.url] = ok(
+        NEWS_LIST.replace(b">Tennobaum 2026</a>", title.encode().join([b">", b"</a>"]))
+    )
+    report = await pipeline.poll_source(NEWS_PAGE)
+    assert (report.new, report.filtered) == (0, 1)
+
+
+async def test_ticket_sales_are_filtered(db, make_clock) -> None:
+    """Ticket sales are skipped ("ticket" also catches "Tickets")."""
+    title = "TennoCon 2027 Tickets Go on Sale February 10"
+    clock = make_clock(STEAM_DEC_8_POLL)
+
+    def drop(items: list[dict[str, Any]]) -> None:
+        items[:] = [i for i in items if i["title"] != title]
+
+    fetcher = FakeFetcher({STEAM.url: ok(steam_derived(STEAM_DEC_8, drop))})
+    pipeline = make_pipeline(db, clock, fetcher, news_with(STEAM))
+    await pipeline.poll_source(STEAM)
+    fetcher.responses[STEAM.url] = ok(STEAM_DEC_8)
+    report = await pipeline.poll_source(STEAM)
+    assert (report.new, report.filtered) == (0, 1)
+
+
+def test_the_skip_list_on_real_steam_titles() -> None:
+    """Ticket sales, sales and the Game Awards vote are skipped. Titles
+    from Steam's announcements recorded the evening before Tau; the rest of that list passes."""
+    titles = [i["title"] for i in json.loads(STEAM_DEC_8)["appnews"]["newsitems"]]
+    reasons = {t: exclusion_reason(t, NEWS.exclude_title_keywords) for t in titles}
+    assert reasons["Vote for Warframe at The Game Awards"] == "vote"
+    assert reasons["Warframe Black Friday Sale 2026"] == "sale"
+    assert reasons["TennoGen Sale 2026"] == "tennogen"  # the first word on the list wins
+    assert reasons["TennoCon 2027 Tickets Go on Sale February 10"] == "ticket"
+    assert reasons["Tennobaum 2026"] is None
+    assert reasons["Kullervo Prime Access"] is None
+    assert reasons["Warframe: Tau Arrives Next Week"] is None

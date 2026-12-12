@@ -6,6 +6,7 @@ cycles_channel_id = 0
 voice_log_channel_id = 0
 notification_role_id = 0
 rotations_channel_id = 0   # the weekly rotations post's own channel; 0 = none, nothing is posted
+owner_user_id = 0          # who gets operator DMs (a failing source, an unnamed mission type); 0 sends none
 
 [publishing]
 enabled = false            # HARD RULE: owner flips this only after approving previews
@@ -28,8 +29,10 @@ exclude_channel_ids = []   # voice channels Amir never chooses (still logged)
 follow_settle_seconds = 30
 
 [news]
-exclude_title_keywords = ["baro ki'teer", "soundtrack", "single release", "tennogen", "battlekit", "bundle", "merch", "plush", "alienware"]
+exclude_title_keywords = ["baro ki'teer", "soundtrack", "single release", "tennogen", "battlekit", "bundle", "merch", "plush", "alienware", "giveaway", "ticket", "sale", "vote"]
 role_ping_categories = []
+failing_alert_minutes = 60   # a source failing this long since its last success: one DM to the owner
+watch_interval_seconds = 60
 
 [[news.sources]]
 id = "forum-pc-updates"
@@ -37,7 +40,16 @@ kind = "forum_rss"
 label = "Official forums · PC Update Notes"
 url = "https://forums.warframe.com/forum/3-pc-update-notes.xml/"
 interval_seconds = 300
+enabled = true             # set false while the forum answers 403: its topics also come through ingame-news
+
+[[news.sources]]
+id = "patch-notes-pc"
+kind = "patch_notes"
+label = "Official patch notes · PC"
+url = "https://www.warframe.com/en/patch-notes/pc"
+interval_seconds = 300
 enabled = true
+pages_per_poll = 3          # new updates per poll whose own page gives the card its text
 
 [[news.sources]]
 id = "steam-announcements"
@@ -47,6 +59,24 @@ url = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=230410&co
 interval_seconds = 900
 enabled = true
 
+[[news.sources]]
+id = "news-en"
+kind = "news_page"
+label = "Official news · warframe.com"
+url = "https://www.warframe.com/en/news"
+interval_seconds = 300
+enabled = true
+pages_per_poll = 3
+
+[[news.sources]]
+id = "ingame-news"
+kind = "ingame_news"
+label = "Official in-game news"
+url = "https://api.warframe.com/cdn/worldState.php"
+interval_seconds = 120
+enabled = true
+pages_per_poll = 3
+
 [worldstate]
 official_url = "https://api.warframe.com/cdn/worldState.php"
 wfcd_url = "https://api.warframestat.us/pc"
@@ -54,6 +84,12 @@ items_url = "https://api.warframestat.us/items/?only=uniqueName,name"
 interval_seconds = 300
 flip_refresh_delay_seconds = 5
 items_refresh_hours = 24
+export_index_url = "https://content.warframe.com/PublicExport/index_en.txt.lzma"  # the official export's index, checked every export_check_minutes
+export_manifest_url = "https://content.warframe.com/PublicExport/Manifest/"
+export_check_minutes = 60
+export_manifests = ["ExportWarframes", "ExportWeapons", "ExportUpgrades", "ExportResources", "ExportCustoms", "ExportFlavour", "ExportSentinels", "ExportGear", "ExportKeys", "ExportDrones", "ExportRelicArcane", "ExportFusionBundles", "ExportSortieRewards", "ExportRegions", "ExportRecipes"]  # read for their names when the index changed
+# mission types the community table lacks, by code, named from the patch notes on release day
+mission_names = { MT_CONVOY_DEFENSE = "Convoy" }
 
 [cycles]
 worlds = ["cetus", "vallis", "cambion", "duviri"]
@@ -93,13 +129,14 @@ acrithis_poll_minutes = 60  # how often the page is asked whether it changed
 acrithis_settle_minutes = 60  # how long a report must have stood unedited before it is shown
 acrithis_known = ["Kuva", "Forma", "Melee Riven Mod", "Pistol Riven Mod", "Rifle Riven Mod", "Shotgun Riven Mod", "Companion Weapon Riven Mod", "Primary Arcane Adapter", "Secondary Arcane Adapter", "Exilus Warframe Adapter", "Exilus Weapon Adapter", "Orokin Catalyst", "Orokin Reactor"]  # the offers known so far
 acrithis_min_known = 4     # of the five offers, how many must be among acrithis_known
+descendia = ["**Normal:** 3x 10,000 credits, 2,500 Endo, 50 Vosfor, 25 Ignia, 5 Maphica, Arcanes; 1 Forma, 1 Arcane Adapter.", "", "**Steel Path:** 75 Ignia, 15 Maphica, Arcanes, 25 Steel Essence, Forma, Riven Mod, Arcane Adapter, 3-day booster, 1 Catalyst, 1 Reactor, 1 Omni Forma, 1 Eidolon Lens, 1 Archon Shard (Crimson, Azure or Amber)"]  # Descendia's rewards, a line each, every week; [] shows none
 
 [http]
 connect_timeout_seconds = 10
 read_timeout_seconds = 30
 max_retries = 3
 max_response_bytes = 5000000
-user_agent = "AmirBeckett/0.2 (+Discord bot)"
+user_agent = "AmirBeckett/0.3 (+Discord bot)"
 
 [storage]
 db_path = "data/amir.sqlite3"

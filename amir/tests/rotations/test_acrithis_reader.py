@@ -15,7 +15,7 @@ from .conftest import HOUR, START, read
 
 PAGE = read("2026-11-30/wiki_acrithis_current_offerings.html")
 EDITED = "Mon, 30 Nov 2026 01:17:32 GMT"  # as the wiki's server said with it
-ON = RotationsSettings(enabled=True, acrithis=True)
+ON = RotationsSettings(descendia=[], enabled=True, acrithis=True)
 OK = FetchResult(200, PAGE, None, EDITED, False)
 SAME = FetchResult(304, None, None, EDITED, True)
 DOWN = FetchError("http", 503)
@@ -125,7 +125,7 @@ async def test_it_reads_once_an_hour_or_as_the_setting_says(minutes):
 @pytest.mark.parametrize(
     ("settings", "has_channel"),
     [
-        (RotationsSettings(enabled=True), True),
+        (RotationsSettings(descendia=[], enabled=True), True),
         (RotationsSettings(acrithis=True), True),
         (ON, False),
     ],

@@ -54,6 +54,7 @@ class DiscordSettings(_Model):
     voice_log_channel_id: int = Field(0, ge=0)
     notification_role_id: int = Field(0, ge=0)
     rotations_channel_id: int = Field(0, ge=0)
+    owner_user_id: int = Field(0, ge=0)  # operator DMs (failing sources, unnamed missions); 0: none
 
 
 class PublishingSettings(_Model):
@@ -80,11 +81,12 @@ class VoiceSettings(_Model):
 
 class NewsSourceSettings(_Model):
     id: str = Field(min_length=1)
-    kind: Literal["forum_rss", "steam_news"]
+    kind: Literal["forum_rss", "steam_news", "patch_notes", "news_page", "ingame_news"]
     label: str = Field(min_length=1)
     url: str = Field(min_length=1)
     interval_seconds: int = Field(ge=1)
     enabled: bool = True
+    pages_per_poll: int = Field(3, ge=0)  # new items whose own page is read
 
 
 class NewsSettings(_Model):
@@ -98,8 +100,14 @@ class NewsSettings(_Model):
         "merch",
         "plush",
         "alienware",
+        "giveaway",
+        "ticket",
+        "sale",
+        "vote",
     ]
     role_ping_categories: list[str] = []
+    failing_alert_minutes: int = Field(60, ge=1)
+    watch_interval_seconds: int = Field(60, ge=1)
     sources: list[NewsSourceSettings] = []
 
     @field_validator("sources")
@@ -124,6 +132,31 @@ class WorldStateSettings(_Model):
     interval_seconds: int = Field(300, ge=1)
     flip_refresh_delay_seconds: int = Field(5, ge=0)
     items_refresh_hours: int = Field(24, ge=1)
+    # The official export: its index is checked this often, and when it changed these manifests
+    # are read for their names.
+    export_index_url: str = "https://content.warframe.com/PublicExport/index_en.txt.lzma"
+    export_manifest_url: str = "https://content.warframe.com/PublicExport/Manifest/"
+    export_check_minutes: int = Field(60, ge=1)
+    # Mission types the community table lacks, by their code, named from Warframe's patch notes
+    # on release day (Update 45: Basalt is Convoy).
+    mission_names: dict[str, str] = {"MT_CONVOY_DEFENSE": "Convoy"}
+    export_manifests: list[str] = [
+        "ExportWarframes",
+        "ExportWeapons",
+        "ExportUpgrades",
+        "ExportResources",
+        "ExportCustoms",
+        "ExportFlavour",
+        "ExportSentinels",
+        "ExportGear",
+        "ExportKeys",
+        "ExportDrones",
+        "ExportRelicArcane",
+        "ExportFusionBundles",
+        "ExportSortieRewards",
+        "ExportRegions",
+        "ExportRecipes",
+    ]
 
 
 class CyclesSettings(_Model):
@@ -245,6 +278,16 @@ class RotationsSettings(_Model):
         "Orokin Reactor",
     ]
     acrithis_min_known: int = Field(4, ge=1, le=5)
+    # Descendia's rewards, a line each, shown every week (from The Old Peace's patch notes and the
+    # wiki); [] shows no Descendia part.
+    descendia: list[str] = [
+        "**Normal:** 3x 10,000 credits, 2,500 Endo, 50 Vosfor, 25 Ignia, 5 Maphica, Arcanes; 1 "
+        "Forma, 1 Arcane Adapter.",
+        "",
+        "**Steel Path:** 75 Ignia, 15 Maphica, Arcanes, 25 Steel Essence, Forma, Riven Mod, "
+        "Arcane Adapter, 3-day booster, 1 Catalyst, 1 Reactor, 1 Omni Forma, 1 Eidolon Lens, 1 "
+        "Archon Shard (Crimson, Azure or Amber)",
+    ]
 
     @field_validator("acrithis_url")
     @classmethod
@@ -266,7 +309,7 @@ class HttpSettings(_Model):
     read_timeout_seconds: int = Field(30, ge=1)
     max_retries: int = Field(3, ge=0)
     max_response_bytes: int = Field(5_000_000, ge=1)
-    user_agent: str = "AmirBeckett/0.2 (+Discord bot)"
+    user_agent: str = "AmirBeckett/0.3 (+Discord bot)"
 
 
 class StorageSettings(_Model):

@@ -14,10 +14,13 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config" / "amir.example.toml"
 NY = ZoneInfo("America/New_York")
-USER_AGENT = "AmirBeckett/0.2 (+Discord bot)"
+USER_AGENT = tomllib.loads(CONFIG.read_text("utf-8"))["http"]["user_agent"]  # the example's
 TIMEOUT = 30
 NEWS_NAMES = {
     "forum-pc-updates": "forum_pc_update_notes.rss.xml",
+    "patch-notes-pc": "patch_notes_pc.html",
+    "news-en": "news_en.html",
+    "ingame-news": "official_worldstate_news.json",
     "steam-announcements": "steam_getnewsforapp_announcements.json",
 }
 README_HEADER = (

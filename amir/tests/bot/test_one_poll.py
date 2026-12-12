@@ -4,11 +4,12 @@ once the outbox drains, what reaches Discord (a recording stand-in). Nothing is 
 from datetime import UTC, datetime
 
 from amir.bot.client import Services, build_services
+from amir.config.settings import RotationsSettings
 from amir.net.http import FetchResult
 from amir.publishing.gate import ChannelKey
 from amir.storage.repos import AlertSetRepo, PreviewRepo
 
-from .harness import TODAY, ROTATIONS_ID, App, FakeHttpSession, MakeApp, make_settings, switched_on
+from .harness import ROTATIONS_ID, TODAY, App, FakeHttpSession, MakeApp, make_settings, switched_on
 
 LONG_SET = "LotusGift:1794855600:1796065200"  # two gifts, 14 days, until 19:00 UTC
 SHORT_SET = "LotusGift:1795809600:1796068800"  # two gifts, 72 hours, until 20:00 UTC
@@ -66,7 +67,7 @@ async def test_one_poll_with_both_on(make_app: MakeApp, tmp_path, ffmpeg_exe):
         (ChannelKey.NEWS, None, None),
         (ChannelKey.ROTATIONS, None, None),
     ]
-    (long,), (short,), (week,) = (cards for _, _, cards, _, _ in sends)
+    (long,), (short,), (week, descendia) = (cards for _, _, cards, _, _ in sends)
     assert (long.title, short.title) == ("From the Lotus", "From the Lotus")
     assert long.description.split("\n\n")[1:] == [
         "**Exilus Warframe Adapter**: Interception, Cinxia (Ceres)\n"
@@ -83,6 +84,12 @@ async def test_one_poll_with_both_on(make_app: MakeApp, tmp_path, ffmpeg_exe):
         ("Steel Path Circuit", "Torid, Dual Toxocyst, Dual Ichor, Miter, Atomos"),
         ("Teshin's Steel Path reward", "3x Forma for 75 Steel Essence\nNext week: Zaw Riven Mod"),
     ]
+    # Descendia's own box after it; no Archon Hunt box: that day's capture has no Archon Hunt.
+    assert (descendia.title, descendia.description) == (
+        "Descendia: The Precipice",
+        "\n".join(RotationsSettings().descendia),
+    )
+    assert week.footer is None and descendia.footer == "Amir Beckett · Weekly rotations"
 
 
 async def test_acrithis_is_read_and_edited_into_the_weeks_post(
@@ -116,10 +123,12 @@ async def test_acrithis_is_read_and_edited_into_the_weeks_post(
     await app.poll_world()
 
     (edit,) = [c for c in app.sender.calls if c[0] == "edit" and c[1] is ChannelKey.ROTATIONS]
-    (card,) = edit[3]
+    # The week's card, edited, and its Descendia box, sent again as it was.
+    card, descendia = edit[3]
     assert card.fields[-1].name == "Acrithis (reported by players)"
     assert card.fields[-1].value.startswith("Exilus Warframe Adapter\nExilus Weapon Adapter\n")
     assert card.fields[-2].name == "Teshin's Steel Path reward"
+    assert descendia.title == "Descendia: The Precipice"
 
 
 async def test_without_acrithis_its_page_is_never_asked_for(
@@ -161,10 +170,11 @@ async def test_later_polls_and_a_restart_post_nothing_more(make_app: MakeApp, tm
         ("send", ChannelKey.NEWS, "From the Lotus"),
         ("send", ChannelKey.NEWS, "From the Lotus"),
         ("send", ChannelKey.ROTATIONS, "This week's rotations"),
+        ("send", ChannelKey.ROTATIONS, "Descendia: The Precipice"),  # in the same message
     ]
     app.clock.advance((LONG_END - app.clock.now()).total_seconds())
     await again.worldstate.poll_once()  # the first set's end, through the same writer
-    assert posts(app)[3:] == [("edit", ChannelKey.NEWS, "From the Lotus, now ended")]
+    assert posts(app)[4:] == [("edit", ChannelKey.NEWS, "From the Lotus, now ended")]
 
 
 async def test_one_poll_with_both_off(make_app: MakeApp):
@@ -213,7 +223,9 @@ async def test_one_poll_while_baro_is_here(make_app: MakeApp, tmp_path, ffmpeg_e
     keys = await outbox_keys(app)
     assert [key.split(":")[0] for key in keys] == ["baro", "rotations"]
     assert await AlertSetRepo(app.db).open() == []
-    *arrival, week = posts(app)
+    *arrival, week, archon, descendia = posts(app)
     assert {channel for _, channel, _ in arrival} == {ChannelKey.NEWS}
     assert arrival[0][2].startswith("Baro Ki'Teer has arrived at ")
     assert week == ("send", ChannelKey.ROTATIONS, "This week's rotations")
+    assert archon == ("send", ChannelKey.ROTATIONS, "Archon Hunt")  # that day's: Archon Amar
+    assert descendia == ("send", ChannelKey.ROTATIONS, "Descendia: The Precipice")

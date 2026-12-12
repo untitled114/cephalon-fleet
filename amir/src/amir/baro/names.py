@@ -18,8 +18,16 @@ def _joined(name: str) -> str:
 
 
 class ItemNameIndex:
-    def __init__(self, db_names: Mapping[str, str]) -> None:
+    """Names by uniqueName: the community list (`db_names`) first, exactly or by the last part of
+    the path; then the official export's names (`export_names`), exactly, for what the community
+    list lacks (new content, until it catches up); then the given names; else the code split into
+    words."""
+
+    def __init__(
+        self, db_names: Mapping[str, str], export_names: Mapping[str, str] | None = None
+    ) -> None:
         self._db = db_names
+        self._export = export_names or {}
         seen: dict[str, str] = {}
         ambiguous: set[str] = set()
         for unique_name, name in db_names.items():
@@ -37,6 +45,9 @@ class ItemNameIndex:
         name = self._by_tail.get(tail)
         if name is not None:
             return 2, name
+        name = self._export.get(item_type) or self._export.get(item_type.replace(_STORE, "", 1))
+        if name is not None:
+            return 1, name
         name = wfcd_names.get(item_type)
         if name is not None:
             return 3, name

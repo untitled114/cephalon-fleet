@@ -46,6 +46,7 @@ MEMBER_ID = 4001
 WORKERS = (
     "outbox",
     "news",
+    "news-watch",
     "worldstate",
     "cycles-ticker",
     "cycles-ensure",
@@ -1639,3 +1640,50 @@ async def test_a_startup_that_keeps_failing_says_that_posts_may_still_go_out(
     (record,) = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert "their pending posts may still go out" in record.getMessage()
     assert "weekly rotations" in record.getMessage()
+
+
+class _Owner:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.sent: list[tuple[str, Any]] = []
+
+    async def send(self, text: str, *, allowed_mentions: Any) -> None:
+        if self.error is not None:
+            raise self.error
+        self.sent.append((text, allowed_mentions))
+
+
+def _with_owner(bot: AmirBot, owner_id: int) -> None:
+    discord_ids = bot.settings.discord.model_copy(update={"owner_user_id": owner_id})
+    bot.settings = bot.settings.model_copy(update={"discord": discord_ids})
+
+
+async def test_owner_dm_is_sent_without_pings(harness, monkeypatch):
+    owner = _Owner()
+    asked: list[int] = []
+
+    async def fetch_user(user_id: int) -> _Owner:
+        asked.append(user_id)
+        return owner
+
+    _with_owner(harness.bot, 4242)
+    monkeypatch.setattr(harness.bot, "get_user", lambda user_id: None)
+    monkeypatch.setattr(harness.bot, "fetch_user", fetch_user)
+    assert await harness.bot.dm_owner("News source `x` answers again.") is True
+    assert asked == [4242]
+    ((text, mentions),) = owner.sent
+    assert text == "News source `x` answers again."
+    assert mentions.everyone is False and mentions.users is False and mentions.roles is False
+
+
+async def test_owner_dm_failure_is_reported_for_a_retry(harness, monkeypatch):
+    refused = discord.Forbidden(SimpleNamespace(status=403, reason="Forbidden"), "Cannot send")
+    _with_owner(harness.bot, 4242)
+    monkeypatch.setattr(harness.bot, "get_user", lambda user_id: _Owner(refused))
+    assert await harness.bot.dm_owner("text") is False
+
+
+async def test_no_owner_configured_logs_instead(harness, caplog):
+    assert harness.bot.settings.discord.owner_user_id == 0
+    assert await harness.bot.dm_owner("News source `x` answers again.") is True
+    assert "no owner_user_id configured" in caplog.text

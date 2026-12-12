@@ -13,6 +13,9 @@ neither feed is needed again:
   `requeue_hours` while the week lasts. Sent or previewed, it is handled. Before that the channel's
   last `search_limit` messages are searched for it: an attempt that failed may have landed. Found,
   the outbox row is settled as sent. While nobody can look, it waits.
+- The Archon Hunt and Descendia are boxes of their own after the week's card, in the same message;
+  the footer moves to the last of them. Every edit sends them
+  again as they were.
 - Teshin's part that comes late is edited into a post that is out, and is in any retry. The edit is
   tried once a tick until the week's end; with publishing off it is only a preview. A post that
   is gone, or an edit that is refused, is left alone and counts as edited. The outbox row keeps
@@ -43,15 +46,18 @@ from amir.publishing.gate import ChannelKey, GatedWriter
 from amir.rotations.acrithis import Report, offers
 from amir.rotations.cards import (
     acrithis_offers,
+    archon_text,
+    extra_cards,
     has_teshin,
     rotation_card,
     teshin_name,
+    week_message,
     with_acrithis,
     with_teshin,
 )
 from amir.storage.repos import OutboxRepo, OutboxRow, RotationPostRepo, StoredRotationPost
-from amir.worldstate.official import CircuitWeek, WorldStateParseError
-from amir.worldstate.wfcd import SteelPath
+from amir.worldstate.official import ArchonWeek, CircuitWeek, WorldStateParseError
+from amir.worldstate.wfcd import ArchonPlaces, SteelPath
 
 log = logging.getLogger(__name__)
 
@@ -131,9 +137,16 @@ class RotationsService:
             )
 
     async def tick(
-        self, circuit: CircuitWeek | None, steel: SteelPath | None, index: ItemNameIndex
+        self,
+        circuit: CircuitWeek | None,
+        steel: SteelPath | None,
+        index: ItemNameIndex,
+        *,
+        archon: ArchonWeek | None = None,
+        places: ArchonPlaces | None = None,
     ) -> None:
-        """Queue and edit whatever is due. A feed that could not be read is None."""
+        """Queue and edit whatever is due. A feed that could not be read is None; `archon` is the
+        official feed's Archon Hunt and `places` the community feed's names of its places."""
         if not self.enabled:
             return
         now = self._clock.now()
@@ -143,7 +156,9 @@ class RotationsService:
         if steel is not None and not teshin_name(steel.name):
             steel = None
         if circuit is not None:
-            await self._isolated("new week", self._meet(circuit, steel, index, now), failures)
+            await self._isolated(
+                "new week", self._meet(circuit, steel, index, now, archon, places), failures
+            )
         for post in await self._posts.live(now):
             await self._isolated(post.week, self._follow(post, steel, now), failures)
         if failures:
@@ -157,7 +172,13 @@ class RotationsService:
             failures.append(exc)
 
     async def _meet(
-        self, circuit: CircuitWeek, steel: SteelPath | None, index: ItemNameIndex, now: datetime
+        self,
+        circuit: CircuitWeek,
+        steel: SteelPath | None,
+        index: ItemNameIndex,
+        now: datetime,
+        archon: ArchonWeek | None = None,
+        places: ArchonPlaces | None = None,
     ) -> None:
         """Store a week that is new and queue its post, unless it is all but over."""
         self._note_unknown(circuit)
@@ -170,12 +191,18 @@ class RotationsService:
         lists = rotation_card(circuit, None, index).fields
         if (teshin is None or not lists) and now - circuit.activation < self._wait:
             return
-        card = rotation_card(circuit, teshin, index)
-        if not card.fields:
+        if not rotation_card(circuit, teshin, index).fields:
             raise WorldStateParseError("this week's Circuit lists nothing, and Teshin is not here")
+        hunt = archon if archon is not None and _week(archon.activation) == week else None
+        line = archon_text(hunt, places, index)
+        if hunt is not None and line is None:
+            log.warning("archon hunt left out week=%s: a part has no name", week)
+        card, *extras = week_message(
+            rotation_card(circuit, teshin, index), extra_cards(line, self._settings.descendia)
+        )
         async with self._posts.db.transaction():
             await self._posts.add(week=week, expiry=circuit.expiry, complete=teshin is not None)
-            await self._enqueue(_row_key(week), card)
+            await self._enqueue(_row_key(week), card, extras)
 
     def _note_unknown(self, circuit: CircuitWeek) -> None:
         """Say once that the Circuit has a category he does not show."""
@@ -209,12 +236,13 @@ class RotationsService:
         card = self._due(post, _card(latest), steel, missing, reported)
         if card is None or latest.status not in ("sent", "previewed"):
             return
+        extras = _extras(latest)
         if self._followup.has_post(latest) and not await self._followup.edit(
-            post.week, post.message_id, card
+            post.week, post.message_id, card, extras
         ):
             return
         async with self._posts.db.transaction():
-            await self._outbox.replace_payload(latest.id, _payload(card))
+            await self._outbox.replace_payload(latest.id, _payload(card, extras))
             if missing is not None:
                 await self._posts.mark_complete(post.week)
 
@@ -292,7 +320,7 @@ class RotationsService:
         shown = _card(latest)
         card = self._due(post, shown, steel, missing, reported) or shown
         async with self._posts.db.transaction():
-            await self._enqueue(f"{_row_key(post.week)}:retry{len(rows)}", card)
+            await self._enqueue(f"{_row_key(post.week)}:retry{len(rows)}", card, _extras(latest))
             if missing is not None:
                 await self._posts.mark_complete(post.week)
         return latest
@@ -307,15 +335,21 @@ class RotationsService:
             settled = await self._outbox.fail_pending(late, TOO_LATE_ERROR)
             log.warning("rotations posts too late to send count=%d", settled)
 
-    async def _enqueue(self, key: str, card: Card) -> None:
-        if await self._outbox.enqueue(OUTBOX_KIND, key, ChannelKey.ROTATIONS, _payload(card)):
+    async def _enqueue(self, key: str, card: Card, extras: Sequence[Card] = ()) -> None:
+        payload = _payload(card, extras)
+        if await self._outbox.enqueue(OUTBOX_KIND, key, ChannelKey.ROTATIONS, payload):
             log.info("rotations post queued key=%s", key)
 
 
-def _payload(card: Card) -> dict[str, Any]:
-    return {"cards": [card.to_dict()], "text": None, "role_ping_id": None}
+def _payload(card: Card, extras: Sequence[Card] = ()) -> dict[str, Any]:
+    return {"cards": [c.to_dict() for c in (card, *extras)], "text": None, "role_ping_id": None}
 
 
 def _card(row: OutboxRow) -> Card:
-    (card,) = row.payload["cards"]
-    return Card.from_dict(card)
+    """The week's card: the first of its message, the one Teshin and Acrithis are edited into."""
+    return Card.from_dict(row.payload["cards"][0])
+
+
+def _extras(row: OutboxRow) -> list[Card]:
+    """The boxes that share the week's message (none from 0.2 or earlier), kept as they are."""
+    return [Card.from_dict(card) for card in row.payload["cards"][1:]]

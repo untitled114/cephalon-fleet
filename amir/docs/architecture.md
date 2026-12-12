@@ -11,10 +11,10 @@ classification and the greeting queue. Thin adapters connect that core to Discor
 ## Data flow
 
 ```
- forum RSS, Steam API ─▶ NewsPipeline ──────────────┐
+ official news, 5 sources ─▶ NewsPipeline ──────────┐
                                                     ├─▶ outbox (SQLite) ─▶ OutboxWorker ─┐
  official + WFCD world state ─▶ WorldStatePoller ─┬─▶ BaroService ──────┤                │
-   (+ WFCD item names, cached in SQLite)          │      └─ late-stock edit ─────────────┤
+   (+ item names: WFCD's, the official export's)  │      └─ late-stock edit ─────────────┤
                                                   ├─▶ AlertsService ────┤                │
                                                   ├─▶ RotationsService ─┘                │
                                                   │      └─ their edits and searches ────┤
@@ -27,11 +27,21 @@ classification and the greeting queue. Thin adapters connect that core to Discor
 ```
 
 - **Pollers to outbox.** News, Baro, gift alert and weekly rotations posts are queued as rows in the
-  SQLite `outbox`, keyed by a dedup key: the forum `guid`, the Steam `gid`, a canonical URL,
+  SQLite `outbox`, keyed by a dedup key: a news item's id (the forum `guid`, the Steam `gid`, the
+  in-game news entry's id, a page's slug) or canonical URL,
   `baro:{activation}:{milestone}`, `alert:{tag}:{start}:{end}:{post}` or `rotations:{week}` (a retry
   has a numbered key of its own). Each key is unique. A poll's writes commit in one
   transaction, so a crash keeps all of a poll or none of it. The first poll of a new source
   only records a baseline.
+- **News sources.** Five kinds share one pipeline: the forum RSS, Steam, the patch-notes and news
+  lists and the in-game news. The last three read up to `pages_per_poll` new items' own pages a
+  poll, before the poll's transaction; an in-game news entry is posted only with its page's text.
+  A title another source queued in the last 7 days is recorded, not posted. `SourceWatch` DMs the owner about a source
+  that keeps failing, and again when it recovers.
+- **Names.** The item list is cached daily; Warframe's official export is read whenever its index
+  changes (checked hourly) and fills what the list lacks, blueprints named for what they build.
+  A gift set waits for real names while the community feed is up; a mission type no source names
+  is left out of its card, never waited for, and the owner is told once.
 - **Outbox to Discord.** `OutboxWorker` delivers rows in order and retries with backoff. A row
   counts as `sent` only after Discord confirms the message. A crash during the send leaves the
   row `sending`. At the next startup `reconcile_inflight` searches the channel for the card and
@@ -74,7 +84,9 @@ voice-log lines, and `/amir news test` once publishing is on. `build_services` c
 `DiscordSender` inside that gate.
 
 With `publishing.enabled = false`, the gate does not even keep a reference to the sender, so no
-code path can reach Discord channels. Instead:
+code path can reach Discord channels. The owner's operator DMs (a failing news source, a mission
+type no list names) are the one exception: they go to `owner_user_id` alone, whatever the switch
+says. Instead:
 
 - An outbox row is marked `previewed`. That status is terminal, so enabling publishing later
   never replays it.
@@ -95,8 +107,8 @@ recreates the container (`--force-recreate`).
 | `storage/` | SQLite (WAL), versioned migrations, repositories (parameterised SQL only) |
 | `net/` | `HttpFetcher`: timeouts, retries, ETag/Last-Modified, body-size cap, User-Agent |
 | `publishing/` | `Card` and Discord limits, sanitising, `GatedWriter`, `DiscordSender`, `OutboxWorker`, `FollowUp` (`followup.py`: the searches and edits of a service's own posts) |
-| `news/` | Forum RSS and Steam parsers, URL canonicalisation, title filter, cards, `NewsPipeline` |
-| `worldstate/` | Official and WFCD parsers, `WorldStatePoller` (cycles, Baro, gift alerts, weekly rotations, item-name cache) |
+| `news/` | Parsers for the forum RSS, Steam, the patch-notes and news pages and the in-game news; page excerpts, URL canonicalisation, title filter, cards, `NewsPipeline`, `SourceWatch` |
+| `worldstate/` | Official and WFCD parsers, `WorldStatePoller` (cycles, Baro, gift alerts, weekly rotations, item-name cache), `ExportNames` (the official export's names) |
 | `baro/` | Item-name resolution, milestone schedule with catch-up, cards, `BaroService` |
 | `alerts/` | Grouping alerts into sets, reward and place names, cards, `AlertsService` (one first post and at most one last call per set, edited at its end) |
 | `rotations/` | Cards and `RotationsService` (one weekly post); reading and judging players' report of Acrithis's offers |

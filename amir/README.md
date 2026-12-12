@@ -8,9 +8,11 @@ cards.
 
 > **Publishing is OFF by default.** Until the owner approves the card designs, Amir sends, edits
 > and deletes nothing in any Discord channel. Every would-be post is recorded as a preview
-> instead. See [Turning publishing on](#turning-publishing-on).
+> instead. See [Turning publishing on](#turning-publishing-on). The one exception is the owner's
+> operator DMs (a news source that keeps failing, a mission type no list names): they go to
+> `owner_user_id` alone, whatever the switch says, and with it at 0 they are logged instead.
 
-- Version 0.2.0 ([CHANGELOG](CHANGELOG.md)).
+- Version 0.3.0 ([CHANGELOG](CHANGELOG.md)).
 - How it is built, and why: [`docs/architecture-and-reasoning.md`](docs/architecture-and-reasoning.md).
 
 ## Contents
@@ -96,12 +98,17 @@ cards.
 
 ### Warframe intelligence
 
-- **Patch notes and hotfixes** from the official forum's PC Update Notes RSS feed. The card keeps
-  the post's structure: bold headings, `•` bullets with `◦` sub-bullets, and short paragraphs, as
-  many whole lines as fit in 900 characters, then a closing `…` if more follows. Images and
-  italic image descriptions are left out.
-- **Official announcements** from Digital Extremes' Steam news. These pass through a keyword
-  exclusion filter, so Baro posts, soundtracks, TennoGen, bundles, merch and plush are left out.
+- **Patch notes and hotfixes** from Warframe's official patch-notes page, within one poll (5
+  minutes in the example) of their release, and from the official forum's PC Update Notes feed
+  when it answers. The card carries the update's own introduction and keeps its structure: bold
+  headings, `•` bullets with `◦` sub-bullets and short paragraphs, a blank line between sections,
+  as many whole lines as fit in 900 characters, then a closing `…` if more follows. Images and
+  their descriptions are left out.
+- **Official news** from Warframe's news page, the game's in-game news and Digital Extremes'
+  Steam announcements. A title keyword filter leaves out what the server does not want (in the
+  example: Baro posts, soundtracks, TennoGen, bundles, merch, plush, giveaways, ticket sales,
+  sales and votes). A story two sources carry is posted once, and an in-game news entry is posted
+  only with the text of the page it links to, never as a bare title.
 - **Baro Ki'Teer** gets three separate cards per visit: 72 h before he arrives, on arrival,
   and 10 h before he leaves. The arrival card names his relay and lists his mods, one line each
   with ducat and credit prices. The rest of his stock is summed up in one line of category
@@ -118,7 +125,11 @@ cards.
   community feed has no Duviri entry (or an unusable one), the other three cards carry on and the
   fault counts as a world-state error in `/amir health` (an unknown mood is logged); the card keeps the last mood it read and rolls it forward.
 - **Weekly rotations** is one post a week in a channel of its own: this week's Circuit
-  Warframes, the Steel Path Circuit weapons and Teshin's reward with what comes next. It posts a
+  Warframes, the Steel Path Circuit weapons and Teshin's reward with what comes next. Under it, in
+  the same message, two boxes of their own: the Archon Hunt, with the colour of the shard it
+  brings, then its missions and places ("Amber Archon Shard." / "Spy on Elara, ... (Jupiter).";
+  left out if any part has no name), and Descendia's rewards for Normal and Steel Path, as written
+  in `[rotations] descendia` (a line each; an empty list shows no box). It posts a
   few minutes after the week starts, once the community feed has Teshin's part, or after
   `wait_minutes` without it (then the part is added by an edit when it turns up). It needs its own
   channel and `[rotations] enabled = true`. Recommended for that channel: `@everyone` denied Send
@@ -152,8 +163,17 @@ cards.
   and counted in `/amir status`. An event alert that runs as long as that is logged once a run, in
   case it is a gift. It needs `[alerts] enabled = true`; it posts in the news channel, where Amir's
   role also needs Read Message History.
-  In an outage a missing community feed only means plainer names (a code path is never shown as a
-  name). If Discord is down, the outbox tries the first post up to 8 times in about an hour, then
+  **Never a guessed name.** Names come from the community feed, its item list and Warframe's
+  official export, whose index is checked hourly; the export names new content once Warframe
+  publishes it (for Tau, about a day after the release). A name the community feed made by
+  splitting an internal code into words is not taken for one, and a blueprint is named for what it
+  builds ("Caliban Blueprint"). While the community feed is up, a set with a place or reward no
+  source can name waits, and is posted once named; a set never named before its last hour is not
+  posted, and is logged. A mission type no source names never holds a set: new ones are named in
+  `[worldstate] mission_names` from the patch notes, and until then the card leaves the mission
+  out and the owner gets one DM with its code. Only when the community feed cannot be read at all
+  are names made from what is there (a code path is never shown as a name).
+  If Discord is down, the outbox tries the first post up to 8 times in about an hour, then
   Amir queues it again at most every `requeue_hours`, until the set is too close to its end. Before
   it is queued again the channel is searched for it, in case it landed, so a set is effectively
   posted once; the outbox's own tries do not search, so a post that landed although Discord
@@ -171,6 +191,8 @@ cards.
 - Docker Compose with a non-root user, a read-only root filesystem, a health check and capped
   logs.
 - A deploy script that refuses to turn publishing on by accident.
+- A news source that keeps failing, and a gift alert's mission type no source names, are
+  reported to the owner by DM.
 
 ## Architecture
 
@@ -191,8 +213,8 @@ this way.
 | `storage/` | SQLite schema, migrations, repositories |
 | `net/` | HTTP fetcher: timeouts, retries, conditional requests, size limits |
 | `publishing/` | Cards and Discord limits, sanitising, the gate, the sender, the outbox |
-| `news/` | Forum RSS and Steam parsers, filter, cards, polling pipeline |
-| `worldstate/`, `baro/`, `cycles/` | World-state polling, Baro milestones and cards, cycle cards |
+| `news/` | Parsers for the forum RSS, Steam, the patch-notes and news pages and the in-game news; filter, cards, polling pipeline, the failing-source watch |
+| `worldstate/`, `baro/`, `cycles/` | World-state polling and the official export's names, Baro milestones and cards, cycle cards |
 | `alerts/`, `rotations/` | Gift alert sets and their posts, the weekly rotations post |
 | `voice/` | Event classification, voice census and channel choice, stays and rejoin window, clip library, queue, voice session, announcer, companion |
 | `bot/` | Client lifecycle, task supervisor, `/amir` commands, status reports |
@@ -294,7 +316,8 @@ Portal's **General Information** page). To set one up from scratch:
    - the **cycles** text channel (`cycles_channel_id`)
    - the **voice log** text channel (`voice_log_channel_id`)
 
-   Put all five in `config/amir.toml`.
+   Put all five in `config/amir.toml`. Optional: right-click your own name and choose **Copy User
+   ID** for `owner_user_id`, the one account that gets Amir's operator DMs.
 6. If any of those channels is private, give Amir's role access to it, with the permissions
    below.
 
@@ -355,16 +378,16 @@ connecting to anything and never prints the token or a path.
 
 | Section | Keys (defaults) |
 |---|---|
-| `[discord]` | `guild_id`, `voice_channel_id`, `news_channel_id`, `cycles_channel_id`, `voice_log_channel_id` (all required); `notification_role_id = 0` (no pings); `rotations_channel_id = 0` (no weekly rotations post) |
+| `[discord]` | `guild_id`, `voice_channel_id`, `news_channel_id`, `cycles_channel_id`, `voice_log_channel_id` (all required); `notification_role_id = 0` (no pings); `rotations_channel_id = 0` (no weekly rotations post); `owner_user_id = 0` (no operator DMs: a failing news source, a mission type no list names) |
 | `[publishing]` | `enabled = false`. **The hard switch.** Only the owner turns it on. |
 | `[voice]` | `greetings_dir = "assets/greetings"`, `ffmpeg_path = "ffmpeg"`, `audio_filter = "loudnorm=I=-16:TP=-1.5:LRA=11"`, `leave_grace_seconds = 60`, `greeting_expiry_seconds = 30`, `queue_capacity = 5`, `rejoin_window_seconds = 120`, `greet_on_rejoin = false`, `announce_joins = true`, `announce_leaves = true`, `announce_moves = true`, `connect_timeout_seconds = 15`, `reconnect_max_attempts = 5`, `exclude_channel_ids = []`, `follow_settle_seconds = 30` |
-| `[news]` | `exclude_title_keywords = ["baro ki'teer", "soundtrack", "single release", "tennogen", "battlekit", "bundle", "merch", "plush", "alienware"]`, `role_ping_categories = []`, and `[[news.sources]]` (no default entries; see [News sources](#news-sources)) |
-| `[worldstate]` | `official_url = "https://api.warframe.com/cdn/worldState.php"`, `wfcd_url = "https://api.warframestat.us/pc"`, `items_url = "https://api.warframestat.us/items/?only=uniqueName,name"`, `interval_seconds = 300`, `flip_refresh_delay_seconds = 5`, `items_refresh_hours = 24` |
+| `[news]` | `exclude_title_keywords = ["baro ki'teer", "soundtrack", "single release", "tennogen", "battlekit", "bundle", "merch", "plush", "alienware", "giveaway", "ticket", "sale", "vote"]`, `role_ping_categories = []`, `failing_alert_minutes = 60`, `watch_interval_seconds = 60`, and `[[news.sources]]` (no default entries; see [News sources](#news-sources)) |
+| `[worldstate]` | `official_url = "https://api.warframe.com/cdn/worldState.php"`, `wfcd_url = "https://api.warframestat.us/pc"`, `items_url = "https://api.warframestat.us/items/?only=uniqueName,name"`, `interval_seconds = 300`, `flip_refresh_delay_seconds = 5`, `items_refresh_hours = 24`, `export_index_url = "https://content.warframe.com/PublicExport/index_en.txt.lzma"`, `export_manifest_url = "https://content.warframe.com/PublicExport/Manifest/"`, `export_check_minutes = 60`, `export_manifests = ["ExportWarframes", "ExportWeapons", "ExportUpgrades", "ExportResources", "ExportCustoms", "ExportFlavour", "ExportSentinels", "ExportGear", "ExportKeys", "ExportDrones", "ExportRelicArcane", "ExportFusionBundles", "ExportSortieRewards", "ExportRegions", "ExportRecipes"]` (the official export: its names fill what the community item list lacks, such as new content until it catches up), `mission_names = { MT_CONVOY_DEFENSE = "Convoy" }` (mission types the community table lacks, named from the patch notes on release day; a gift alert on a mission type no list names goes out without its mission, and Amir DMs the owner its code) |
 | `[cycles]` | `worlds = ["cetus", "vallis", "cambion"]`, `durations = { day = 6000, night = 3000, warm = 400, cold = 1200, fass = 6000, vome = 3000, joy = 7200, anger = 7200, envy = 7200, sorrow = 7200, fear = 7200 }` (seconds per phase; every state of a listed world needs one; add `"duviri"` to `worlds` for its card, the example config does) |
 | `[baro]` | `warn_before_arrival_hours = 72`, `warn_before_departure_hours = 10` |
 | `[alerts]` | `enabled = false`, `tags = ["LotusGift"]`, `event_tags = ["JadeShadows", "RoadToTauEvent", "WaterFight"]`, `unknown_min_run_hours = 12` and `unknown_weekly_sets = 5` (both for a tag in neither list, and for untagged alerts), `include_untagged = true`, `last_call_hours = 24`, `last_call_min_run_hours = 72`, `last_call_until_hours = 1`, `late_min_hours = 1`, `requeue_hours = 1`, `search_limit = 200` (messages), `edit_give_up_days = 7` |
-| `[rotations]` | `enabled = false`, `wait_minutes = 60` (for Teshin's part), `late_min_hours = 1`, `requeue_hours = 1`, `search_limit = 200` (messages); `acrithis = false`, `acrithis_url = "https://wiki.warframe.com/w/Acrithis/Current_Offerings"`, `acrithis_poll_minutes = 60`, `acrithis_settle_minutes = 60`, `acrithis_known = ["Kuva", "Forma", "Melee Riven Mod", "Pistol Riven Mod", "Rifle Riven Mod", "Shotgun Riven Mod", "Companion Weapon Riven Mod", "Primary Arcane Adapter", "Secondary Arcane Adapter", "Exilus Warframe Adapter", "Exilus Weapon Adapter", "Orokin Catalyst", "Orokin Reactor"]`, `acrithis_min_known = 4` |
-| `[http]` | `connect_timeout_seconds = 10`, `read_timeout_seconds = 30`, `max_retries = 3`, `max_response_bytes = 5000000`, `user_agent = "AmirBeckett/0.2 (+Discord bot)"` |
+| `[rotations]` | `enabled = false`, `wait_minutes = 60` (for Teshin's part), `late_min_hours = 1`, `requeue_hours = 1`, `search_limit = 200` (messages); `acrithis = false`, `acrithis_url = "https://wiki.warframe.com/w/Acrithis/Current_Offerings"`, `acrithis_poll_minutes = 60`, `acrithis_settle_minutes = 60`, `acrithis_known = ["Kuva", "Forma", "Melee Riven Mod", "Pistol Riven Mod", "Rifle Riven Mod", "Shotgun Riven Mod", "Companion Weapon Riven Mod", "Primary Arcane Adapter", "Secondary Arcane Adapter", "Exilus Warframe Adapter", "Exilus Weapon Adapter", "Orokin Catalyst", "Orokin Reactor"]`, `acrithis_min_known = 4`, `descendia = ["**Normal:** 3x 10,000 credits, 2,500 Endo, 50 Vosfor, 25 Ignia, 5 Maphica, Arcanes; 1 Forma, 1 Arcane Adapter.", "", "**Steel Path:** 75 Ignia, 15 Maphica, Arcanes, 25 Steel Essence, Forma, Riven Mod, Arcane Adapter, 3-day booster, 1 Catalyst, 1 Reactor, 1 Omni Forma, 1 Eidolon Lens, 1 Archon Shard (Crimson, Azure or Amber)"]` (a line each; `[]` for none) |
+| `[http]` | `connect_timeout_seconds = 10`, `read_timeout_seconds = 30`, `max_retries = 3`, `max_response_bytes = 5000000`, `user_agent = "AmirBeckett/0.3 (+Discord bot)"` |
 | `[storage]` | `db_path = "data/amir.sqlite3"` |
 | `[logging]` | `level = "INFO"`, `heartbeat_path = "data/heartbeat"`, `voice_debug = false` |
 
@@ -409,42 +432,78 @@ Each `[[news.sources]]` entry has these fields:
 | Field | Required | Meaning |
 |---|---|---|
 | `id` | yes | Stable identifier. Dedup and baseline state are keyed by it, so don't rename it. |
-| `kind` | yes | `forum_rss` or `steam_news` (the two adapters in 0.1) |
+| `kind` | yes | `forum_rss`, `steam_news`, `patch_notes` (the official patch-notes list), `news_page` (the official news list) or `ingame_news` (the official world state's news) |
 | `label` | yes | Shown in `/amir news sources` |
 | `url` | yes | The feed URL |
-| `interval_seconds` | yes | Poll interval in seconds. There is no default; the example uses 300 for the forum and 900 for Steam. |
+| `interval_seconds` | yes | Poll interval in seconds. There is no default; the example uses 300 for the forum, the patch notes and the news list, 120 for the in-game news, and 900 for Steam. |
 | `enabled` | no (default `true`) | `false` stops polling, but the source's state is kept |
+| `pages_per_poll` | no (default `3`) | `patch_notes`, `news_page` and `ingame_news` only: how many new items per poll get their card text from their own page (the article's opening). For the patch notes and the news list, a page that can't be read, or one past this budget, leaves the card with the list's line; an in-game news entry is posted only with its page's text, so one without it waits for the next poll. |
 
-The example config enables two verified official sources:
+The example config enables five official sources (the forum's feed answered 403 at the time of
+writing; see below):
 
 - **Official forums, PC Update Notes:**
   `https://forums.warframe.com/forum/3-pc-update-notes.xml/`. The slug is required; bare-ID URLs
   don't work. Every new topic is posted.
+- **Official patch notes, PC:** `https://www.warframe.com/en/patch-notes/pc`, the list of updates
+  with their hotfixes. Every new update or hotfix page is posted. The list gives a date without a
+  time, so the card shows "Released <date>." and no time, then the opening of the update's own
+  page (its introduction), read once when the update is new. Added 2026-12-09; the forum's feed has
+  answered 403 since 2026-12-03.
 - **Official Steam announcements:** Steam's `GetNewsForApp` for app 230410 with
   `feeds=steam_community_announcements`. Without that filter, third-party press shows up.
-  `exclude_title_keywords` applies to Steam items only. Matching is case-insensitive, and every
-  skipped item is logged with the keyword that excluded it.
+  `exclude_title_keywords` applies to Steam, the news list and the in-game news. Matching is
+  case-insensitive, and every skipped item is logged with the keyword that excluded it.
+- **Official news, warframe.com:** `https://www.warframe.com/en/news`, the news list (Prime
+  Access, events, announcements; what Warframe's own Discord news posts). Its dates are when an
+  article was written, not when it went live (Kullervo Prime Access went live 2026-12-09 under
+  a card dated 2026-11-27), so they are not used. The card shows the list's teaser line, then
+  the article's opening. Added 2026-12-09.
+- **Official in-game news:** the `Events` of the official world state
+  (`https://api.warframe.com/cdn/worldState.php`), the list the game and Warframe's own Discord
+  show as "News", with the time each entry went live. Its links go to warframe.com articles,
+  patch-notes pages and forum topics, so this is how forum topics reach the channel while the
+  forum's own feed answers 403 (a Cloudflare challenge, since 2026-12-03; set that source's
+  `enabled = false` meanwhile). An entry is a title and a link, so it is posted only with the
+  opening of the warframe.com article or patch-notes page it links to; one linking to a page
+  Amir cannot read (a forum topic, the shop) is recorded, never posted as a bare title.
+  `exclude_title_keywords` applies. Added 2026-12-09.
+
+**Repeats across sources.** Steam and the news list announce most stories alike. An item whose
+title (case, punctuation and a leading "Warframe:" ignored) another source posted in the last
+7 days is recorded, not posted. One title opening with the other's three or more words counts as
+the same story.
 
 **Baseline.** On a source's first successful poll, Amir records every item in it as seen and
 posts nothing. That applies to a newly added source too. After the baseline, a never-seen item
 dated more than 7 days back is recorded rather than posted. This matters because the forum feed
 is ordered by activity, so a reply can bring an old topic back.
 
-**Dedup.** Items are deduplicated by stable ID (forum `guid`, Steam `gid`), or by canonical URL
-(tracking parameters removed) when there is none. Edits to an item already posted are not
-re-posted. A forum patch note and a Steam post about the same update are different items, and
-both are posted.
+**Failing sources.** A source whose polls keep failing is reported to the owner by DM
+(`owner_user_id`): once after `failing_alert_minutes` without a successful poll (at once for a
+source that has never answered, and once more after a restart if it still fails), and once when it
+answers again. Amir checks every `watch_interval_seconds`. With `owner_user_id = 0` the report
+goes to the log only.
+
+**Dedup.** Items are deduplicated by stable ID (forum `guid`, Steam `gid`, the in-game news
+entry's id, a page's slug on the patch-notes and news lists), or by canonical URL (tracking
+parameters removed) when there is none. Edits to an item already posted are not re-posted. The
+same story from two sources is caught by its title (see Repeats across sources above).
 
 **Baro and cycles** come from the official world state (`api.warframe.com`) and from WFCD
 (`api.warframestat.us`). WFCD supplies the cycles, the relay names and the item-name database.
-The item names are cached in SQLite and refreshed at most once a day.
+The item names are cached in SQLite and refreshed at most once a day. Names the item list lacks
+(new content, for about a day after a release) come from Warframe's official export
+(`content.warframe.com/PublicExport`), read again whenever its index changes; the index is
+checked every `export_check_minutes`.
 
 **Role pings** are off. To ping a role for some categories, set `notification_role_id` and list
-the categories in `role_ping_categories`. The categories are `"Update"`, `"Hotfix"` (forum),
-`"Announcement"` (Steam) and `"Baro Ki'Teer"`.
+the categories in `role_ping_categories`. The categories are `"Update"` and `"Hotfix"` (the
+forum, the patch notes and the in-game news), `"Announcement"` (Steam, the news list and the
+in-game news) and `"Baro Ki'Teer"`.
 
-**Adding a community source** later takes a new `kind` adapter plus configuration. None ships in
-0.1.
+**Adding a community source** later takes a new `kind` adapter plus configuration. None ships
+yet.
 
 ## Slash commands
 
@@ -612,8 +671,8 @@ To update, run `scripts/deploy.sh` again from your machine.
   - Discord's API, `https://discord.com/api`, and its gateway. Discord's docs give
     `wss://gateway.discord.gg/?v=10&encoding=json` as an example gateway URL. The real one
     comes from the Get Gateway Bot endpoint.
-  - The four data hosts: `forums.warframe.com`, `api.steampowered.com`, `api.warframe.com` and
-    `api.warframestat.us`.
+  - The data hosts: `forums.warframe.com`, `www.warframe.com`, `content.warframe.com`,
+    `wiki.warframe.com`, `api.steampowered.com`, `api.warframe.com` and `api.warframestat.us`.
 - **Discord voice:**
   - A WebSocket to the voice endpoint Discord hands out for each connection. The docs' example
     is `sweetwater-12345.discord.media:2048`, so the port is not necessarily 443.
@@ -661,7 +720,7 @@ recorded step:
    ```
 
 5. **Check that it took.** In `docker compose logs`, the newest startup line must read
-   `Amir Beckett 0.2.0 starting; publishing ON`, and `/amir status` must show `Publishing: ON`.
+   `Amir Beckett <version> starting; publishing ON`, and `/amir status` must show `Publishing: ON`.
 
 What happens when publishing goes on:
 
@@ -720,7 +779,7 @@ docker compose logs amir | grep '"level": "ERROR"'
 
 ### Startup lines to expect
 
-- `Amir Beckett 0.2.0 starting; publishing OFF`
+- `Amir Beckett <version> starting; publishing OFF`
 - `slash commands synced`, or the sync failure in [Common problems](#common-problems).
 - `discord ready`
 - `greetings scanned: 1 valid, 0 invalid` (counts only, no file names; a failing clip is also
@@ -805,6 +864,17 @@ docker compose up -d --no-build --force-recreate
 That rolls back the code in the image. The synced files on the server are still the new ones,
 so the next deploy rebuilds from whatever you sync. For a lasting rollback, check out the
 earlier commit locally and run `scripts/deploy.sh`.
+
+### Rolling back 0.3
+
+0.2 runs on the database 0.3 migrated (it leaves the `export_names` table alone), but it refuses a
+config file with 0.3's settings: the source kinds `patch_notes`, `news_page` and `ingame_news`,
+`pages_per_poll`, `[discord] owner_user_id`, `[news] failing_alert_minutes` and
+`watch_interval_seconds`, `[rotations] descendia`, and the `[worldstate]` `export_*` and
+`mission_names` settings. Keep a copy of the config before deploying 0.3; to roll back, put it
+back and deploy the 0.2.0 commit. Never restore the database backup for a rollback. A weekly post
+0.3 made carries its Archon and Descendia boxes, which 0.2 cannot follow: until that week ends,
+Teshin's late part and Acrithis are not edited into it.
 
 ### Rolling back 0.2
 
@@ -899,11 +969,17 @@ says (`uv sync --frozen`).
   Amir ignores stale ones and rolls the cycle forward locally from the configured phase lengths,
   so a card can be off by a little until a fresh snapshot arrives.
 - **The item-name database comes from WFCD** (about 1.8 MB, sometimes slow). If it has never
-  loaded, or lacks a new item, that Baro item's name falls back to WFCD's Baro listing, or to a
-  name made from the item's internal path. Names are cached in SQLite and refreshed at most daily.
-- **Sources can change without notice.** The forum's HTML sits behind a Cloudflare challenge; its
-  RSS feed does not today. The official world-state URL has moved before. A failing source is
-  isolated and reported, never fatal.
+  loaded, or lacks a new item, that Baro item's name comes from Warframe's official export, else
+  WFCD's Baro listing, else a name made from the item's internal path. Names are cached in SQLite
+  and refreshed at most daily.
+- **Sources can change without notice.** The forum, its RSS feed included since 2026-12-03, sits
+  behind a Cloudflare challenge that Amir's reader does not pass, so its topics reach the channel
+  through the in-game news. The official world-state URL has moved before. A failing source is
+  isolated and reported to the owner, never fatal.
+- **New content waits for the official export.** Warframe publishes it some time after a release
+  (for Tau, about 21 hours), so a gift alert whose reward or place nothing names yet waits until
+  then, and is not posted if it ends first. A new mission type has no name until
+  `[worldstate] mission_names` gives it one.
 - **Voice-log lines live in memory only.** Lines not yet posted are lost on restart. During a
   long Discord outage, at most 50 are kept, and the oldest are dropped, with a WARNING.
 - **One server, one voice channel at a time.** A Discord bot can be in one voice channel per
@@ -937,4 +1013,5 @@ says (`uv sync --frozen`).
 - More open worlds (Earth, Zariman): configuration plus a small mapping.
 - Text-to-speech. See [docs/tts-evaluation.md](docs/tts-evaluation.md). It is not implemented,
   and news is never spoken.
-- Fleet health monitoring (Atlas).
+- Health checks by Atlas, the fleet's monitor: `/amir health` and the heartbeat already expose
+  what he would read.

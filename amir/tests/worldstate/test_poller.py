@@ -1136,7 +1136,7 @@ async def test_alerts_run_after_the_item_names_exist(db, today_clock, today):
     assert "**Forma**: Survival, V Prime\n" in await card_text(rig.outbox, SHORT_FIRST)
     ((_, texts, _),) = rig.alerts.ticks
     ((_, steel, _),) = rig.rotations.ticks
-    assert texts == {} and steel is None
+    assert texts is None and steel is None  # None: the community feed could not be read
 
 
 async def test_the_first_fill_is_waited_for_by_both(db, today_clock, today):
@@ -1165,7 +1165,7 @@ async def test_the_index_is_built_for_them_even_without_the_official_feed(
     await rig.poller.poll_once()
 
     assert names.reads == 1
-    ((alerts, _, index), _) = rig.alerts.ticks
+    (alerts, _, index), _ = rig.alerts.ticks
     assert alerts is None
     assert index.resolve_joined("DualToxocyst") == "Dual Toxocyst"
     assert [circuit for circuit, _, _ in rig.rotations.ticks] == [None, None]
@@ -1293,7 +1293,7 @@ async def test_one_part_of_the_community_feed_never_takes_the_others_with_it(
     assert summary == PollSummary(True, False, True, [error])
     assert await outbox_keys(db) == [LONG_FIRST, SHORT_FIRST, THIS_WEEK]
     missing = error.split(":")[0]
-    assert (rig.alerts.ticks[0][1] == {}) is (missing == "wfcd alerts")
+    assert (rig.alerts.ticks[0][1] is None) is (missing == "wfcd alerts")
     assert (rig.rotations.ticks[0][1] is None) is (missing == "wfcd steel path")
     assert (await shown(rig.cards))["cetus"][0] == "night"
 

@@ -149,7 +149,7 @@ def test_an_id_of_plain_text_is_an_id(captured):
     """Injected: today's ids are objects that hold one."""
     doc = json.loads(captured(DAGATH))
     doc["Alerts"][0]["_id"] = "abc"
-    ((alert,), skipped) = parse_alerts(json.dumps(doc).encode())
+    (alert,), skipped = parse_alerts(json.dumps(doc).encode())
     assert (alert.id, skipped) == ("abc", ())
 
 

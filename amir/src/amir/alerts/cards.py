@@ -20,7 +20,14 @@ from datetime import datetime
 from typing import Any
 
 from amir import persona
-from amir.alerts.names import mission_text, node_text, reward_text
+from amir.alerts.names import (
+    mission_named,
+    mission_text,
+    node_text,
+    place_named,
+    reward_named,
+    reward_text,
+)
 from amir.alerts.sets import AlertSet
 from amir.baro.names import ItemNameIndex
 from amir.publishing.cards import DESCRIPTION, Card
@@ -79,22 +86,31 @@ class ShownSet:
 
 
 def show(
-    found: AlertSet, texts: Mapping[str, AlertText], index: ItemNameIndex, *, nth: int
+    found: AlertSet,
+    texts: Mapping[str, AlertText],
+    index: ItemNameIndex,
+    *,
+    nth: int,
+    strict: bool = False,
 ) -> ShownSet:
-    """Everything the posts need, in the best names known now."""
+    """Everything the posts need, in the best names known now. `strict` (the community feed was
+    read): a mission type no list names is left out, never named from its code."""
     return ShownSet(
         tag=found.tag,
         nth=nth,
         activation=found.activation,
         expiry=found.expiry,
-        gifts=tuple(_gift(alert, texts.get(alert.id), index) for alert in found.alerts),
+        gifts=tuple(_gift(alert, texts.get(alert.id), index, strict) for alert in found.alerts),
     )
 
 
-def _gift(alert: OfficialAlert, text: AlertText | None, index: ItemNameIndex) -> ShownGift:
+def _gift(
+    alert: OfficialAlert, text: AlertText | None, index: ItemNameIndex, strict: bool = False
+) -> ShownGift:
+    named = not strict or _known(alert, lambda: mission_named(alert.mission_type, text))
     return ShownGift(
         place=_named(alert, lambda: node_text(alert.node, text, index)),
-        mission=_named(alert, lambda: mission_text(alert.mission_type, text)),
+        mission=_named(alert, lambda: mission_text(alert.mission_type, text)) if named else "",
         rewards=tuple(
             _named(alert, lambda r=reward: reward_text(r, text, index))
             or persona.ALERT_REWARD_UNKNOWN
@@ -102,6 +118,55 @@ def _gift(alert: OfficialAlert, text: AlertText | None, index: ItemNameIndex) ->
         ),
         credits=alert.credits,
     )
+
+
+def unnamed(
+    alerts: Sequence[OfficialAlert], texts: Mapping[str, AlertText] | None, index: ItemNameIndex
+) -> list[str]:
+    """The codes of what nobody can name yet among `alerts`: places and rewards the community feed
+    cannot name, whether it lists the alert yet or not, and no list knows (a mission type no list
+    names never holds a set: the card leaves it out). A card with a code or a gap where a name goes
+    is not posted.
+    `texts` is None when the community feed could not be read: then nothing waits, and the cards
+    name what they can, as before."""
+    if texts is None:
+        return []
+    return [code for alert in alerts for code in _unnamed_parts(alert, texts.get(alert.id), index)]
+
+
+def _unnamed_parts(alert: OfficialAlert, text: AlertText | None, index: ItemNameIndex) -> list[str]:
+    missing: list[str] = []
+    if not _known(alert, lambda: place_named(alert.node, text, index)):
+        missing.append(alert.node)
+    for reward in alert.rewards:
+        if not _known(alert, lambda r=reward: reward_named(r, text, index)):
+            missing.append(reward.item_type)
+    return missing
+
+
+def unknown_missions(
+    alerts: Sequence[OfficialAlert], texts: Mapping[str, AlertText] | None
+) -> list[str]:
+    """The mission codes among `alerts` that no list names, while the community feed is read (a
+    card leaves those missions out, and the owner is told once)."""
+    if texts is None:
+        return []
+    return sorted(
+        {
+            a.mission_type
+            for a in alerts
+            if not _known(a, lambda a=a: mission_named(a.mission_type, texts.get(a.id)))
+        }
+    )
+
+
+def _known(alert: OfficialAlert, check: Callable[[], bool]) -> bool:
+    """A check of one part, or False: a part that fails to be checked is not known."""
+    try:
+        return check()
+    except Exception as exc:
+        log.error("alert part not checked alert=%.40r error=%s", alert.id, type(exc).__name__)
+        return False
 
 
 def _named(alert: OfficialAlert, name: Callable[[], str]) -> str:

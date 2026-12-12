@@ -3,11 +3,13 @@ grows, and looked for in the channel before anything is posted again. Real alert
 outbox worker, as in test_service; nothing is invented but failures."""
 
 import asyncio
+import gzip
 import json
 import logging
 import sqlite3
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
@@ -1382,7 +1384,7 @@ async def test_a_growth_keeps_the_names_known_before(rig, index, texts):
     adapter, weapon = alerts_in(TODAY)[:2]
     await r.poll((adapter,), index, texts)
 
-    await r.poll((weapon, adapter), index, {})
+    await r.poll((weapon, adapter), index, None)  # the community feed is down
 
     ((_, card),) = r.channel.edits
     new, known = card.description.split("\n")[2:4]
@@ -1397,7 +1399,7 @@ async def test_a_growth_takes_the_better_names_known_now(rig, index, texts):
     """No real feed has shown a set growing (injected fault)."""
     r = rig(NOON)
     adapter, weapon = alerts_in(TODAY)[:2]
-    await r.poll((adapter,), index, {})
+    await r.poll((adapter,), index, None)  # the community feed is down
 
     await r.poll((adapter, weapon), index, texts)
 
@@ -1870,3 +1872,182 @@ async def test_one_post_one_call_and_one_end_whatever_fails(rig, index, outage, 
     assert r.channel.titles() == [TITLE, CALL_TITLE]
     assert r.channel.titles_now() == [ENDED_TITLE, CALL_ENDED_TITLE]
     assert [message_id for message_id, _ in r.channel.edits] == [1000, 1001]
+
+
+# --- Names: never a code where a name goes --------------------------
+
+
+async def test_a_set_the_community_feed_has_not_listed_yet_waits_for_it(rig, index, texts):
+    """The community feed is up but does not list the long set's alerts yet, as for a minute or
+    two after any new alert, and the item list does not know their rewards: the long set waits,
+    the short set (named) is posted. Once the community feed lists them, the long set is too."""
+    r = rig(NOON)
+    adapter, weapon = alerts_in(TODAY)[:2]
+    early = {k: v for k, v in texts.items() if k not in (adapter.id, weapon.id)}
+    await r.poll(TODAY, index, early)
+    assert await r.keys() == [f"alert:{SHORT_SET}:first"]
+    assert await r.sets.get(LONG_SET) is None
+
+    r.clock.advance(120)
+    await r.poll(TODAY, index, texts)
+    assert await r.keys() == [f"alert:{SHORT_SET}:first", f"alert:{LONG_SET}:first"]
+    long_card = r.channel.messages[1][1][0].description
+    assert "**Exilus Warframe Adapter**: Interception, Cinxia (Ceres)" in long_card
+
+
+async def test_a_gift_the_community_feed_cannot_name_yet_is_added_once_named(rig, index, texts):
+    r = rig(NOON)
+    adapter, weapon = alerts_in(TODAY)[:2]
+    await r.poll((adapter,), index, texts)
+    early = {k: v for k, v in texts.items() if k != weapon.id}
+    await r.poll((adapter, weapon), index, early)
+    assert r.channel.edits == []  # the weapon adapter waits for its name
+    assert (await r.sets.get(LONG_SET)).alert_ids == (adapter.id,)
+
+    await r.poll((adapter, weapon), index, texts)
+    ((_, card),) = r.channel.edits
+    assert "Exilus Weapon Adapter" in card.description
+
+
+async def test_a_set_never_named_in_time_is_not_posted_and_says_so_once(rig, index, texts, caplog):
+    r = rig(SHORT_END - 2 * HOUR)
+    capture = alerts_in(TODAY)[3]  # the short set's weapon adapter: no list names it
+    early = {k: v for k, v in texts.items() if k != capture.id}
+    with caplog.at_level(logging.INFO, logger=SERVICE):
+        await r.poll(TODAY, index, early)
+        r.clock.advance(1.5 * 3600)  # into its last hour
+        await r.poll(TODAY, index, early)
+        await r.poll(TODAY, index, texts)  # named, but too late to post
+    assert f"alert:{SHORT_SET}:first" not in await r.keys()
+    assert sum("never named" in m for m in caplog.messages) == 1
+    assert sum("waits for names" in m and SHORT_SET in m for m in caplog.messages) == 1
+
+
+async def test_a_gift_of_taus_named_by_the_official_export(rig, index, texts):
+    """A real Tau resource on a real Tau node, in today's long set (injected in the place of its
+    reward and node): the community feed is up but names neither, so the set waits; once the
+    export's names (the real English export of 2026-12-11) fill the gaps, it posts."""
+    from amir.baro.names import ItemNameIndex
+    from amir.worldstate.export import parse_export_names
+    from amir.worldstate.wfcd import parse_item_names
+
+    export_dir = Path(__file__).parents[1] / "fixtures" / "captured" / "2026-12-11" / "export"
+    export = {}
+    for name in ("ExportResources", "ExportRegions"):
+        export |= parse_export_names(
+            gzip.decompress((export_dir / f"{name}_en.json.gz").read_bytes())
+        )
+    lashali = "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon"
+    adapter, weapon = alerts_in(TODAY)[:2]
+    tau = replace(
+        adapter, node="TauNode156", rewards=(replace(adapter.rewards[0], item_type=lashali),)
+    )
+    seen = {k: v for k, v in texts.items() if k not in (adapter.id, weapon.id)}
+    r = rig(NOON)
+    await r.poll((tau, weapon), index, seen)
+    assert await r.keys() == []
+
+    names = parse_item_names((CAPTURED / "items_alert_names.json").read_bytes())
+    await r.poll((tau, weapon), ItemNameIndex(names, export), seen | {weapon.id: texts[weapon.id]})
+    assert await r.keys() == [f"alert:{LONG_SET}:first"]
+    assert "**Distilled Lashali**: Interception, Basalt" in r.channel.messages[0][1][0].description
+
+
+async def test_the_caliban_gifts_are_named_as_the_game_names_them(rig, index):
+    """2026-12-11: the Lotus's Caliban set. The community feed only split the codes into words
+    ("Sentient Systems Component": Caliban is Sentient inside the game), which is no name, so the
+    set waits; the official export names the parts and its recipes the blueprint."""
+    from amir.baro.names import ItemNameIndex
+    from amir.worldstate.export import parse_export_names, parse_export_recipes, with_blueprints
+    from amir.worldstate.wfcd import parse_alert_texts, parse_item_names
+
+    day = Path(__file__).parents[1] / "fixtures" / "captured" / "2026-12-11"
+    alerts = parse_alerts((day / "official_worldstate_caliban.json").read_bytes()).alerts
+    texts = parse_alert_texts((day / "wfcd_pc_caliban.json").read_bytes())
+
+    def unpack(name: str) -> bytes:
+        return gzip.decompress((day / "export" / f"{name}_en.json.gz").read_bytes())
+
+    export = parse_export_names(unpack("ExportWarframes")) | parse_export_names(
+        unpack("ExportResources")
+    )
+    export = with_blueprints(export, parse_export_recipes(unpack("ExportRecipes")))
+    community = parse_item_names(
+        (CAPTURED.parent / "2026-10-24" / "wfcd_items_names.json").read_bytes()
+    )
+    start = min(a.activation for a in alerts)
+
+    r = rig(start + MINUTE)
+    await r.poll(alerts, ItemNameIndex(community), texts)
+    assert await r.keys() == []  # "Sentient ... Component" is the code, not a name
+
+    await r.poll(alerts, ItemNameIndex(community, export), texts)
+    ((_, (card,)),) = r.channel.messages
+    for line in (
+        "**Caliban Systems**: Defense, Cambria (Earth)",
+        "**Caliban Chassis**: Extermination, E Prime (Earth)",
+        "**Caliban Neuroptics**: Interception, Gaia (Earth)",
+        "**Caliban Blueprint**: Sabotage, Cervantes (Earth)",
+    ):
+        assert line in card.description
+    assert "Sentient" not in card.description
+
+
+# --- Mission types no list names: never a wait ----------------------
+
+
+def convoy(alert, texts):
+    """Today's adapter alert on Tau's new mission, MT_CONVOY_DEFENSE (injected), with the community
+    feed's text for it as it showed that code on 2026-12-11: "Convoy_defense", no name."""
+    from amir.worldstate.wfcd import AlertText
+
+    moved = replace(alert, mission_type="MT_CONVOY_DEFENSE")
+    said = texts[alert.id]
+    return moved, {alert.id: AlertText(said.place, "Convoy_defense", said.rewards)}
+
+
+async def test_a_mission_type_nobody_names_posts_without_it_and_says_so_once(rig, index, texts):
+    from amir.alerts import names
+
+    names.set_mission_names({})
+    adapter = alerts_in(TODAY)[0]
+    moved, said = convoy(adapter, texts)
+    told: list[str] = []
+
+    async def dm(text: str) -> bool:
+        told.append(text)
+        return True
+
+    r = rig(NOON)
+    r.service._notify = dm
+    await r.poll((moved,), index, said)
+    await r.poll((moved,), index, said)
+    ((_, (card,)),) = r.channel.messages
+    assert "**Exilus Warframe Adapter**: Cinxia (Ceres)" in card.description  # no mission, no wait
+    assert "Convoy" not in card.description
+    (dm_text,) = told
+    assert "MT_CONVOY_DEFENSE" in dm_text
+
+
+async def test_a_mission_type_from_the_patch_notes_is_named(rig, index, texts):
+    from amir.alerts import names
+
+    names.set_mission_names({"MT_CONVOY_DEFENSE": "Convoy"})  # Update 45's notes: Basalt (Convoy)
+    try:
+        moved, said = convoy(alerts_in(TODAY)[0], texts)
+        r = rig(NOON)
+        await r.poll((moved,), index, said)
+        ((_, (card,)),) = r.channel.messages
+        assert "**Exilus Warframe Adapter**: Convoy, Cinxia (Ceres)" in card.description
+    finally:
+        names.set_mission_names({})
+
+
+def test_the_example_names_convoy():
+    import tomllib
+
+    from amir.config.settings import WorldStateSettings
+
+    example = Path(__file__).resolve().parents[2] / "config" / "amir.example.toml"
+    ws = WorldStateSettings.model_validate(tomllib.loads(example.read_text())["worldstate"])
+    assert ws.mission_names == {"MT_CONVOY_DEFENSE": "Convoy"} == WorldStateSettings().mission_names

@@ -143,6 +143,14 @@ def alert_gift_line(rewards: str, mission: str, place: str, amount: int) -> str:
     return f"{line}, with {alert_credits(amount)}" if amount > 0 else line
 
 
+def alert_unknown_mission(code: str) -> str:
+    """The DM when a gift alert's mission type has no name anywhere yet."""
+    return (
+        f"A gift alert has a mission type no list names yet: `{code}`. It went out without its"
+        " mission. Its name, from the patch notes, goes in my mission_names setting."
+    )
+
+
 def alert_more(count: int) -> str:
     """Ends a list that is too long to show whole."""
     return f"and {count} more"
@@ -153,6 +161,8 @@ ROTATIONS_CIRCUIT = "Circuit"
 ROTATIONS_STEEL_CIRCUIT = "Steel Path Circuit"
 ROTATIONS_TESHIN = "Teshin's Steel Path reward"
 ROTATIONS_ACRITHIS = "Acrithis (reported by players)"
+ROTATIONS_ARCHON = "Archon Hunt"
+ROTATIONS_DESCENDIA = "Descendia: The Precipice"
 
 
 def rotations_opening(until: str) -> str:

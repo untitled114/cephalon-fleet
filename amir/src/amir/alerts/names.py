@@ -2,12 +2,15 @@
 answer for what cannot be named; the cards say what there is to say then."""
 
 import re
+from collections.abc import Mapping
 
 from amir.baro.names import ItemNameIndex
 from amir.worldstate.official import AlertReward
 from amir.worldstate.wfcd import AlertText
 
 _STORE = "/StoreItems"
+# ItemNameIndex's last step: no entry, the code split into words.
+_FROM_CODE = 4
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 # How nodes are coded and no place is called: a digit at a word, an underscore or a capital inside
 # one ("SolNode706", "DeimosHub"). The community feed shows the code of a node it does not know.
@@ -98,12 +101,25 @@ def _fix_words(name: str, item_type: str) -> str:
     return name
 
 
+def _said(text: AlertText, item_type: str) -> str | None:
+    """The community feed's name for a reward, unless it is only the code split into words: it
+    does that for items it does not know (2026-12-11: "Sentient Systems Component" for Caliban
+    Systems), and that is no name."""
+    for key in (item_type, item_type.replace(_STORE, "", 1)):
+        said = text.rewards.get(key)
+        if _usable(said, item_type) and _flat(said or "") != _flat(_tail(item_type)):
+            return said
+    return None
+
+
+def _flat(name: str) -> str:
+    return re.sub(r"[^0-9a-z]", "", name.casefold())
+
+
 def _name(item_type: str, text: AlertText | None, index: ItemNameIndex) -> str:
-    stripped = item_type.replace(_STORE, "", 1)
-    if text is not None:
-        for key in (item_type, stripped):
-            if _usable(text.rewards.get(key), item_type):
-                return tidy(text.rewards[key])
+    said = _said(text, item_type) if text is not None else None
+    if said is not None:
+        return tidy(said)
     resolved = tidy(index.resolve(item_type, {}))
     if _usable(resolved, item_type):
         return resolved
@@ -116,6 +132,51 @@ def reward_text(reward: AlertReward, text: AlertText | None, index: ItemNameInde
     if not is_name(name):
         return ""
     return name if reward.count <= 1 else f"{reward.count}x {name}"
+
+
+def reward_named(reward: AlertReward, text: AlertText | None, index: ItemNameIndex) -> bool:
+    """Whether the community feed (`text`: its entry for the alert, None if it lists none) or the
+    item list names a reward. A name made from its code is a guess: the code of content the game
+    just added is often not its name ("TwelveResourceCurrencyItem" is Marks of Valiance)."""
+    item_type = reward.item_type
+    if text is not None and _said(text, item_type) is not None:
+        return True
+    if index.resolve_step(item_type, {}) == _FROM_CODE:  # the list split the code into words
+        return False
+    return _usable(tidy(index.resolve(item_type, {})), item_type)
+
+
+# Mission types the community table lacks, named from Warframe's patch notes on release day
+# ([worldstate] mission_names, so that no alert waits on the community for them).
+_MORE_MISSIONS: dict[str, str] = {}
+
+
+def set_mission_names(names: Mapping[str, str]) -> None:
+    """The mission names Amir's settings add to the table (one process, one table)."""
+    _MORE_MISSIONS.clear()
+    _MORE_MISSIONS.update(names)
+
+
+def mission_names() -> dict[str, str]:
+    return {**MISSION_NAMES, **_MORE_MISSIONS}
+
+
+def mission_named(code: str, text: AlertText | None) -> bool:
+    """Whether the table or the community feed names a mission. A name made from a code the table
+    lacks is a guess: a new mission's code is often not its name (MT_CONVOY_DEFENSE is Convoy)."""
+    table = mission_names()
+    if code in table:
+        return True
+    said = tidy(text.mission) if text is not None else ""
+    if "_" in said:
+        return said.replace(" ", "") in table
+    return is_name(said)
+
+
+def place_named(node: str, text: AlertText | None, index: ItemNameIndex) -> bool:
+    """Whether the community feed or the item list names a place (the community feed shows the
+    code of a node it does not know: "TauNode124")."""
+    return bool(node_text(node, text, index))
 
 
 def node_text(node: str, text: AlertText | None, index: ItemNameIndex) -> str:
@@ -135,7 +196,10 @@ def _is_place(name: str) -> bool:
 
 
 def mission_text(code: str, text: AlertText | None) -> str:
-    """What a mission is called: by the community feed, by its table, else by its code."""
+    """What a mission is called: by the names Amir's settings give from the patch notes (they
+    are the game's), by the community feed, by its table, else by its code."""
+    if code in _MORE_MISSIONS:
+        return _MORE_MISSIONS[code]
     said = _mission(text.mission) if text is not None else ""
     return said or _mission(code)
 
@@ -145,8 +209,9 @@ def _mission(name: str) -> str:
     name = tidy(name)
     if "_" in name:
         name = name.replace(" ", "")  # really so: "D T_ A L C H E M Y"
-    if name in MISSION_NAMES:
-        name = MISSION_NAMES[name]
+    table = mission_names()
+    if name in table:
+        name = table[name]
     elif " " not in name and "/" not in name:
         words = code_words(_MISSION_PREFIX.sub("", name)).split()
         name = " ".join(w.capitalize() if w.isupper() or w.islower() else w for w in words)

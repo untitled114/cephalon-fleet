@@ -45,7 +45,13 @@ def test_example_config_loads():
     settings = load_settings(EXAMPLE, ENV)
     assert settings.publishing.enabled is False
     assert settings.voice.queue_capacity == 5
-    assert [s.id for s in settings.news.sources] == ["forum-pc-updates", "steam-announcements"]
+    assert [s.id for s in settings.news.sources] == [
+        "forum-pc-updates",
+        "patch-notes-pc",
+        "steam-announcements",
+        "news-en",
+        "ingame-news",
+    ]
     assert settings.cycles.durations["warm"] == 400
     assert settings.token.get_secret_value() == "t"
 
@@ -325,7 +331,7 @@ def test_duplicate_source_id_rejected(tmp_path):
         load_settings(path, ENV)
     (problem,) = exc.value.problems
     assert problem.startswith("news.sources:")
-    assert "unique" in problem and "1" in problem  # the entry that repeats an earlier id
+    assert "unique" in problem and "2" in problem  # the entry that repeats an earlier id
     assert "forum-pc-updates" not in problem  # locations only, never values
 
 

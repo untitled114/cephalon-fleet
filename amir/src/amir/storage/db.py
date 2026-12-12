@@ -114,7 +114,16 @@ CREATE TABLE rotation_posts (
 );
 """
 
-MIGRATIONS: tuple[str, ...] = (_SCHEMA_V1, _SCHEMA_V2)
+# export_names: the official export's names (uniqueName -> name), filling the community list's gaps;
+# the hash of the export index they came from is kept in `kv`.
+_SCHEMA_V3 = """
+CREATE TABLE export_names (
+    unique_name TEXT PRIMARY KEY,
+    name TEXT NOT NULL
+);
+"""
+
+MIGRATIONS: tuple[str, ...] = (_SCHEMA_V1, _SCHEMA_V2, _SCHEMA_V3)
 
 
 def to_db_time(dt: datetime) -> str:

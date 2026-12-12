@@ -2,6 +2,46 @@
 
 All notable changes to Amir Beckett. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-11
+
+### Added
+
+- **Patch notes from Warframe's official patch-notes page** (`kind = "patch_notes"`), each card
+  with the update's own introduction, read from its page when it is new (`pages_per_poll`); an
+  item whose page cannot be read keeps the list's line.
+- **Warframe's news page** (`kind = "news_page"`) and **the in-game news** (`kind = "ingame_news"`,
+  the official world state's news, with the time each entry went live) as sources. An in-game news
+  entry is posted only with the text of the warframe.com page it links to, never as a bare title.
+- **Repeats across sources**: a title another source posted in the last 7 days is recorded, not
+  posted (case, punctuation and a leading "Warframe:" ignored; one title opening with the other's
+  three or more words counts as the same story).
+- **A failing source is reported to the owner by DM** (`[discord] owner_user_id`), once after
+  `[news] failing_alert_minutes` without a successful poll (at once for a source that has never
+  answered) and once when it answers again.
+- **The weekly rotations post gets two boxes** under the week's card, in the same message: the
+  Archon Hunt (the colour of its shard, then its missions and places) and Descendia's rewards for
+  Normal and Steel Path (`[rotations] descendia`).
+- **Names from Warframe's official export** (`[worldstate] export_*`): read whenever its index
+  changes, checked hourly, they fill what the community item list lacks, such as new content in
+  the day after a release. A recipe the export does not name is named for what it builds
+  ("Caliban Blueprint").
+- **`[worldstate] mission_names`**: mission types the community table lacks, named from the patch
+  notes (`MT_CONVOY_DEFENSE = "Convoy"`).
+
+### Changed
+
+- **Gift alerts never show a guessed name** while the community feed is up: a set whose place or
+  reward no source can name waits until it is named, and is not posted if it never is. A name
+  the community feed made by splitting an internal code into words is not taken for one. A
+  mission type no source names never holds a set: the card leaves the mission out and the owner
+  gets one DM with its code. In a community feed outage names are made as before.
+- **Cards keep a blank line between sections**, so a long card reads as its parts.
+- **The example's title filter** also leaves out Battlekit, Alienware, giveaway, ticket, sale and
+  vote titles.
+- The forum source may be switched off (`enabled = false`) while it answers 403: its topics also
+  come through the in-game news.
+- The database moves to schema v3 (the `export_names` table) at the first start.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

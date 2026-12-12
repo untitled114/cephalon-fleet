@@ -12,6 +12,16 @@ CAPTURED = FIXTURES / "captured" / "2026-10-24"
 VOICE_CLIP_PATH = FIXTURES / "audio" / "armstrong-small-step.ogg"  # public domain (NASA)
 
 
+@pytest.fixture(autouse=True)
+def _no_mission_names_left_over():
+    """Amir's settings add mission names to one table for the whole process; a test that builds
+    the bot or sets them leaves none behind for the next."""
+    from amir.alerts.names import set_mission_names
+
+    yield
+    set_mission_names({})
+
+
 @pytest.fixture
 def captured() -> Callable[[str], bytes]:
     def _read(name: str) -> bytes:

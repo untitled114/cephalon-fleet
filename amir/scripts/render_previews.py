@@ -3,7 +3,7 @@
 Usage: uv run python scripts/render_previews.py [--out PATH] [--from-db DB]
 
 Without --from-db the cards are built from the real captures of 2026-10-24 and 2026-11-30, and a
-few 0.2.0 cases no feed has shown yet are injected into them, each captioned so. With --from-db, the
+few cases no feed has shown yet are injected into them, each captioned so. With --from-db, the
 `previews` table of a copy of the server database is rendered instead (what Amir would have
 posted while gated); the file is opened read-only and never written. Nothing is sent anywhere.
 """
@@ -218,7 +218,7 @@ def _acrithis_report(captured: Path) -> Report:
 def build_new_cards(
     captured: Path = NEW,
 ) -> tuple[dict[str, list[dict]], dict[str, list[datetime]], dict[str, list[str]]]:
-    """The cards of Amir 0.2.0, from the real captures of 2026-11-30 (and the injected cases,
+    """The cards built from the real captures of 2026-11-30 (and the injected cases,
     captioned so), each with the moment it would post (so its relative times read as then) and a
     plain caption."""
     cards: dict[str, list[dict]] = {}
@@ -636,7 +636,7 @@ padding:8px 16px 12px 12px;margin:0 0 6px;max-width:520px;overflow-wrap:anywhere
 .field.block{flex:0 0 100%}
 .field.inline{flex:0 0 calc((100% - 48px) / 3);min-width:0}
 .caption{color:var(--muted);font-size:12px;margin:0 0 4px}
-.fname{font-weight:600;font-size:13px}
+.fname{font-weight:600;font-size:14px}
 .fvalue{font-size:14px}
 .efoot{color:var(--muted);font-size:12px;margin-top:8px}
 .ts{background:#4e5058;border-radius:3px;padding:0 2px}

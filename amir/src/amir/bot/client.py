@@ -28,6 +28,7 @@ import aiohttp
 import discord
 from discord import app_commands
 
+from amir.alerts.names import set_mission_names
 from amir.alerts.service import AlertsService
 from amir.baro.service import BaroService
 from amir.bot.tasks import TaskFactory, TaskSupervisor
@@ -36,6 +37,7 @@ from amir.config.settings import Settings
 from amir.cycles.service import CycleService
 from amir.health import write_heartbeat
 from amir.news.pipeline import Fetcher, NewsPipeline
+from amir.news.watch import SourceWatch
 from amir.publishing.discord_sender import DiscordSender
 from amir.publishing.gate import ChannelKey, GatedWriter
 from amir.publishing.outbox import OutboxWorker
@@ -46,6 +48,7 @@ from amir.storage.repos import (
     AlertSetRepo,
     BaroVisitRepo,
     CycleCardRepo,
+    ExportNameRepo,
     ItemNameRepo,
     NewsItemRepo,
     OutboxRepo,
@@ -117,6 +120,7 @@ class Services:
     writer: GatedWriter
     outbox: OutboxWorker
     news: NewsPipeline
+    news_watch: SourceWatch
     worldstate: WorldStatePoller
     cycles: CycleService
     alerts: AlertsService
@@ -183,7 +187,10 @@ def build_services(
         durations=settings.cycles.durations,
         clock=clock,
     )
-    alerts = AlertsService(outbox_repo, AlertSetRepo(db), writer, settings.alerts, clock)
+    set_mission_names(settings.worldstate.mission_names)
+    alerts = AlertsService(
+        outbox_repo, AlertSetRepo(db), writer, settings.alerts, clock, notify=client.dm_owner
+    )
     acrithis = AcrithisReader(
         fetcher, settings.rotations, clock, has_channel=ids.rotations_channel_id != 0
     )
@@ -239,6 +246,7 @@ def build_services(
         writer=writer,
         outbox=OutboxWorker(outbox_repo, writer, clock),
         news=news,
+        news_watch=SourceWatch(SourceStateRepo(db, clock), settings.news, clock, client.dm_owner),
         worldstate=WorldStatePoller(
             fetcher,
             settings.worldstate,
@@ -248,6 +256,7 @@ def build_services(
             clock,
             alerts=alerts,
             rotations=rotations,
+            export_names=ExportNameRepo(db),
         ),
         cycles=cycles,
         alerts=alerts,
@@ -290,6 +299,20 @@ class AmirBot(discord.Client):
         self.services = services(self)
 
     # --- lifecycle -----------------------------------------------------------------------------
+
+    async def dm_owner(self, text: str) -> bool:
+        """DM the owner; True once it is sent, or when no owner is configured (logged only)."""
+        owner_id = self.settings.discord.owner_user_id
+        if not owner_id:
+            log.warning("owner DM not sent, no owner_user_id configured: %s", text)
+            return True
+        try:
+            owner = self.get_user(owner_id) or await self.fetch_user(owner_id)
+            await owner.send(text, allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException:
+            log.exception("owner DM failed")
+            return False
+        return True
 
     async def setup_hook(self) -> None:
         # Before the gateway connects: no voice event may find a moderator's hold unread.
@@ -341,6 +364,7 @@ class AmirBot(discord.Client):
         workers: dict[str, TaskFactory] = {
             "outbox": s.outbox.run,
             "news": s.news.run,
+            "news-watch": s.news_watch.run,
             "worldstate": s.worldstate.run,
             "cycles-ticker": self._cycles_ticker,
             "cycles-ensure": self._cycles_ensure,

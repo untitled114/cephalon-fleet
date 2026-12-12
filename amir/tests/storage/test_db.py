@@ -25,8 +25,8 @@ EXPECTED_TABLES = {
 async def test_migrate_is_idempotent(tmp_path: Path):
     database = await Database.open(tmp_path / "a.sqlite3")
     try:
-        assert await database.migrate() == 2
-        assert await database.migrate() == 2
+        assert await database.migrate() == 3
+        assert await database.migrate() == 3
     finally:
         await database.close()
 
@@ -40,7 +40,7 @@ async def test_data_survives_reopen(tmp_path: Path):
 
     reopened = await Database.open(path)
     try:
-        assert await reopened.migrate() == 2
+        assert await reopened.migrate() == 3
         async with reopened.conn.execute("SELECT value FROM kv WHERE key = ?", ("k",)) as cur:
             row = await cur.fetchone()
         assert row["value"] == "v"
@@ -283,3 +283,35 @@ def test_clocks(clock):
     start = clock.now()
     clock.advance(90)
     assert clock.now() - start == timedelta(seconds=90)
+
+
+async def test_the_third_schema_adds_the_export_names_and_keeps_what_was_there(tmp_path):
+    """A database of the release before (schema 2) gains the export_names table on its next
+    start; nothing in it is touched."""
+    import hashlib
+
+    from amir.storage.db import MIGRATIONS
+    from amir.storage.repos import ExportNameRepo
+    from amir.worldstate.export import parse_export_index
+
+    path = tmp_path / "amir.sqlite3"
+    database = await Database.open(path)
+    try:
+        for script in MIGRATIONS[:2]:
+            await database.conn.executescript(script)
+        await database.conn.execute("PRAGMA user_version = 2")
+        await database.conn.execute("INSERT INTO kv (key, value) VALUES ('kept', 'yes')")
+        await database.conn.commit()
+        assert await database.migrate() == 3
+        async with database.conn.execute("SELECT value FROM kv WHERE key = 'kept'") as cur:
+            assert (await cur.fetchone())[0] == "yes"
+        repo = ExportNameRepo(database)
+        assert await repo.all() == {} and await repo.index_hash() is None
+        # The real English index of 2026-12-11, hashed as ExportNames hashes it.
+        index = Path(__file__).parents[1] / "fixtures/captured/2026-12-11/export/index_en.txt.lzma"
+        digest = hashlib.sha256("\n".join(parse_export_index(index.read_bytes())).encode())
+        await repo.replace_all({"TauNode156": "Basalt"}, digest.hexdigest())
+        assert await repo.all() == {"TauNode156": "Basalt"}
+        assert await repo.index_hash() == digest.hexdigest()
+    finally:
+        await database.close()

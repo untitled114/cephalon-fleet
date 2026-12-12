@@ -43,21 +43,26 @@ from amir.cycles.service import CycleService
 from amir.net.http import FetchError, FetchResult
 from amir.publishing.sanitize import neutralise_mentions, truncate
 from amir.rotations.service import RotationsService
-from amir.storage.repos import ItemNameRepo
+from amir.storage.repos import ExportNameRepo, ItemNameRepo
+from amir.worldstate.export import ExportNames
 from amir.worldstate.official import (
+    ArchonWeek,
     BaroVisit,
     CircuitWeek,
     OfficialAlert,
     WorldStateParseError,
     parse_alerts,
+    parse_archon,
     parse_circuit,
     parse_void_trader,
 )
 from amir.worldstate.wfcd import (
     AlertText,
+    ArchonPlaces,
     CycleSnapshot,
     SteelPath,
     parse_alert_texts,
+    parse_archon_places,
     parse_baro_location,
     parse_cycles,
     parse_inventory_names,
@@ -106,6 +111,7 @@ class _Official:
     # False when some alerts could not be read: `alerts` is then not the whole list.
     whole: bool = True
     circuit: CircuitWeek | None = None
+    archon: ArchonWeek | None = None
 
 
 @dataclass
@@ -114,8 +120,10 @@ class _Wfcd:
     cycles: dict[str, CycleSnapshot] | None = None
     location: tuple[datetime, str] | None = None
     names: dict[str, str] = field(default_factory=dict)
-    texts: dict[str, AlertText] = field(default_factory=dict)
+    # None when the community feed's alerts could not be read: then no alert waits for names.
+    texts: dict[str, AlertText] | None = None
     steel: SteelPath | None = None
+    archon_places: ArchonPlaces | None = None
 
 
 class WorldStatePoller:
@@ -130,6 +138,7 @@ class WorldStatePoller:
         *,
         alerts: AlertsService,
         rotations: RotationsService,
+        export_names: ExportNameRepo | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._fetcher = fetcher
@@ -139,6 +148,12 @@ class WorldStatePoller:
         self._alerts = alerts
         self._rotations = rotations
         self._names = names
+        self._export_names = export_names
+        self._export = (
+            None
+            if export_names is None
+            else ExportNames(fetcher, export_names, settings, clock, deadline=ITEMS_DEADLINE)
+        )
         self._clock = clock
         self._sleep = sleep
         self._index: ItemNameIndex | None = None
@@ -198,6 +213,7 @@ class WorldStatePoller:
             await self._feed_baro(official.visit, wfcd, errors)
         if due == "refresh":
             items_refreshed = await self._refresh_items(errors)
+        await self._refresh_export(errors)
         await self._feed_alerts(official, wfcd, errors)
         await self._feed_rotations(official, wfcd, errors)
         summary = PollSummary(official.ok, wfcd.ok, items_refreshed, errors)
@@ -265,6 +281,9 @@ class WorldStatePoller:
             parsed.circuit = self._part(
                 parsed, errors, "official circuit", lambda: parse_circuit(body, now)
             )
+            parsed.archon = self._part(
+                parsed, errors, "official archon", lambda: parse_archon(body)
+            )
         return parsed
 
     def _part[T](
@@ -312,10 +331,13 @@ class WorldStatePoller:
             self._failed(errors, "wfcd baro", exc)
         if self._alerts.enabled:
             texts = self._part(parsed, errors, "wfcd alerts", lambda: parse_alert_texts(body))
-            parsed.texts = texts or {}
+            parsed.texts = texts
         if self._rotations.enabled:
             parsed.steel = self._part(
                 parsed, errors, "wfcd steel path", lambda: parse_steel_path(body)
+            )
+            parsed.archon_places = self._part(
+                parsed, errors, "wfcd archon", lambda: parse_archon_places(body)
             )
         return parsed
 
@@ -349,14 +371,32 @@ class WorldStatePoller:
         if not self._rotations.enabled:
             return
         try:
-            await self._rotations.tick(official.circuit, wfcd.steel, await self._name_index())
+            await self._rotations.tick(
+                official.circuit,
+                wfcd.steel,
+                await self._name_index(),
+                archon=official.archon,
+                places=wfcd.archon_places,
+            )
         except Exception as exc:
             self._failed(errors, "rotations", exc)
 
     async def _name_index(self) -> ItemNameIndex:
         if self._index is None:
-            self._index = ItemNameIndex(await self._names.all())
+            export = {} if self._export_names is None else await self._export_names.all()
+            self._index = ItemNameIndex(await self._names.all(), export)
         return self._index
+
+    async def _refresh_export(self, errors: list[str]) -> None:
+        """The official export's names, checked every `export_check_minutes`, before the alerts
+        and rotations are fed, so a name it brings serves them this very poll."""
+        if self._export is None or not self._export.due():
+            return
+        try:
+            if await self._export.refresh():
+                self._index = None  # built again, with the new names
+        except Exception as exc:
+            self._failed(errors, "export names", exc)
 
     async def _items_due(self, errors: list[str]) -> ItemsDue | None:
         """Whether the item names should be fetched this poll, and if so, why."""

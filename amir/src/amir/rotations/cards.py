@@ -9,21 +9,59 @@ the week's start), with Teshin's part or without, and no other week's card share
 """
 
 import logging
-from collections.abc import Iterable
+import re
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
 
 from amir import persona
-from amir.alerts.names import code_words, is_name, tidy
+from amir.alerts.names import code_words, is_name, mission_names, node_text, tidy
 from amir.baro.names import ItemNameIndex
 from amir.publishing.cards import Card, CardField
 from amir.publishing.sanitize import feed_text
-from amir.worldstate.official import CircuitWeek
-from amir.worldstate.wfcd import SteelPath, next_reward
+from amir.worldstate.official import ArchonWeek, CircuitWeek
+from amir.worldstate.wfcd import ArchonPlaces, SteelPath, next_reward
 
 log = logging.getLogger(__name__)
 
 ROTATIONS_COLOR = 0x6F8396
 FOOTER_LABEL = "Weekly rotations"
+
+
+# The shard each Archon brings, by the official feed's boss code (the wiki's Archon Hunt page,
+# read 2026-12-09: Amar Crimson, Nira Amber, Boreal Azure). Name the shard,
+# not the Archon. A boss not here is not shown.
+ARCHON_SHARDS = {
+    "SORTIE_BOSS_AMAR": "Crimson Archon Shard",
+    "SORTIE_BOSS_NIRA": "Amber Archon Shard",
+    "SORTIE_BOSS_BOREAL": "Azure Archon Shard",
+}
+_PLANET = re.compile(r"^(.*\S)\s+\(([^()]+)\)$")
+
+
+def archon_text(
+    archon: ArchonWeek | None, places: ArchonPlaces | None, index: ItemNameIndex
+) -> str | None:
+    """The week's Archon Hunt as "Amber Archon Shard." and, on the next line, "Spy on Elara, ...
+    (Jupiter).", or None if any part has no name: never a code or
+    a guess. The places come from the item list; their
+    planet from the community feed, for the same week only."""
+    if archon is None or not archon.missions:
+        return None
+    shard = ARCHON_SHARDS.get(archon.boss)
+    table = mission_names()
+    names = [table.get(mission) for mission, _ in archon.missions]
+    nodes = [node_text(node, None, index) for _, node in archon.missions]
+    if shard is None or not all(names) or not all(nodes):
+        return None
+    planet = ""
+    if places is not None and places.activation == archon.activation:
+        found = [_PLANET.match(place) for place in places.places]
+        if len(found) == len(nodes) and all(found):
+            planets = {m.group(2) for m in found}
+            if [m.group(1) for m in found] == nodes and len(planets) == 1:
+                planet = f" ({planets.pop()})"
+    parts = ", ".join(f"{name} on {node}" for name, node in zip(names, nodes, strict=True))
+    return feed_text(f"{shard}.\n{parts}{planet}.")
 
 
 def rotation_card(week: CircuitWeek, steel: SteelPath | None, index: ItemNameIndex) -> Card:
@@ -43,6 +81,34 @@ def rotation_card(week: CircuitWeek, steel: SteelPath | None, index: ItemNameInd
         footer=persona.footer(FOOTER_LABEL),
     )
     return card if steel is None else with_teshin(card, steel)
+
+
+def extra_cards(archon: str | None, descendia: Sequence[str]) -> list[Card]:
+    """The week's own boxes under its card, in the same message (a box's title is drawn larger
+    than a field's): the Archon Hunt, then Descendia's rewards."""
+    boxes = []
+    if archon:
+        boxes.append(
+            Card(title=persona.ROTATIONS_ARCHON, description=archon, color=ROTATIONS_COLOR)
+        )
+    if descendia:
+        boxes.append(
+            Card(
+                title=persona.ROTATIONS_DESCENDIA,
+                description="\n".join(descendia),
+                color=ROTATIONS_COLOR,
+            )
+        )
+    return boxes
+
+
+def week_message(card: Card, extras: Sequence[Card]) -> list[Card]:
+    """The week's message: its card, then its boxes, the footer moved to the last of them. The
+    card keeps its title and timestamp, by which the post is recognised in the channel."""
+    if not extras:
+        return [card]
+    *between, last = extras
+    return [replace(card, footer=None), *between, replace(last, footer=card.footer)]
 
 
 def with_teshin(card: Card, steel: SteelPath) -> Card:
